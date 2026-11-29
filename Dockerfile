@@ -1,12 +1,12 @@
 # Используем официальный Python-образ
-FROM python:3.14-slim
+FROM python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
 
 # Устанавливаем переменные окружения для Python
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
-# Устанавливаем зависимости для PostgreSQL
+# psycopg загружает системную libpq из зависимостей libpq-dev.
 RUN apt-get update && apt-get install -y \
     gcc \
     libpq-dev \
@@ -17,16 +17,15 @@ WORKDIR /app
 
 # Копируем зависимости
 COPY requirements.txt /app/
-RUN pip install --upgrade pip && pip install -r requirements.txt
+RUN python -m pip install pip==26.3 && python -m pip install -r requirements.txt
 
 # Копируем весь проект
 COPY . /app/
 
-# Собираем статику (для WhiteNoise)
-# RUN python manage.py collectstatic --no-input
-
 # Создаем непривилегированного пользователя
-RUN adduser --disabled-password --gecos '' appuser && \
+RUN groupadd --gid 10001 appuser && \
+    useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin appuser && \
+    mkdir -p /app/staticfiles /app/media && \
     chown -R appuser:appuser /app
 USER appuser
 

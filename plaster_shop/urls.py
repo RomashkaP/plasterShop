@@ -20,8 +20,15 @@ from showcase_app.views import ShowcaseView
 
 from django.conf import settings
 from django.conf.urls.static import static
+from django.http import HttpResponse
+
+
+def healthcheck(request):
+    return HttpResponse('OK', content_type='text/plain')
+
 
 urlpatterns = [
+    path('healthz/', healthcheck, name='healthcheck'),
     path('admin/', admin.site.urls),
     # Приложении регистрации и авторизации.
     path('accounts/', include('accounts.urls')),

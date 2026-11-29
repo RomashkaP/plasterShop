@@ -23,12 +23,13 @@
 
         <div class="divider"></div>
         <div class="social-auth">
-            <p>                
-                <a href="{% url 'social:begin' 'yandex-oauth2' %}">
+            <form method="post" action="{% url 'social:begin' 'yandex-oauth2' %}">
+                {% csrf_token %}
+                <button type="submit">
                     Зарегистрироваться через Yandex
-                    <img src="{% static 'img/yandex.webp' %}" class="yandex-icon">
-                </a>
-            </p>
+                    <img src="{% static 'img/yandex.webp' %}" class="yandex-icon" alt="">
+                </button>
+            </form>
         </div>
         <div class="divider"></div>
 

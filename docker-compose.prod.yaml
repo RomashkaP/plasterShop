@@ -1,0 +1,101 @@
+name: plaster-shop-prod
+
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: "${PROD_DB_NAME:?Set PROD_DB_NAME}"
+      POSTGRES_USER: "${PROD_DB_USER:?Set PROD_DB_USER}"
+      POSTGRES_PASSWORD: "${PROD_DB_PASSWORD:?Set PROD_DB_PASSWORD}"
+      PROD_DJANGO_DB_USER: "${PROD_DJANGO_DB_USER:?Set PROD_DJANGO_DB_USER}"
+      PROD_DJANGO_DB_PASSWORD: "${PROD_DJANGO_DB_PASSWORD:?Set PROD_DJANGO_DB_PASSWORD}"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - type: bind
+        source: ./docker/postgres/10-create-django-role.sql
+        target: /docker-entrypoint-initdb.d/10-create-django-role.sql
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./docker/postgres/20-restrict-django-hba.sh
+        target: /docker-entrypoint-initdb.d/20-restrict-django-hba.sh
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *logging
+
+  web:
+    build: .
+    restart: unless-stopped
+    environment:
+      DEBUG: "False"
+      SECRET_KEY: "${PROD_SECRET_KEY:?Set PROD_SECRET_KEY}"
+      ALLOWED_HOSTS: "${PROD_ALLOWED_HOSTS:?Set PROD_ALLOWED_HOSTS}"
+      PROD_HTTPS_MODE: "${PROD_HTTPS_MODE-proxy-https}"
+      PROD_HSTS_SECONDS: "${PROD_HSTS_SECONDS-0}"
+      PROD_CSRF_TRUSTED_ORIGINS: "${PROD_CSRF_TRUSTED_ORIGINS:-}"
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: "${PROD_DB_NAME:?Set PROD_DB_NAME}"
+      DB_USER: "${PROD_DJANGO_DB_USER:?Set PROD_DJANGO_DB_USER}"
+      DB_PASSWORD: "${PROD_DJANGO_DB_PASSWORD:?Set PROD_DJANGO_DB_PASSWORD}"
+      MEDIA_ROOT: /app/media
+      GUNICORN_WORKERS: "${PROD_GUNICORN_WORKERS:-2}"
+      EMAIL_HOST_USER: "${PROD_EMAIL_HOST_USER:-}"
+      EMAIL_HOST_PASSWORD: "${PROD_EMAIL_HOST_PASSWORD:-}"
+      SOCIAL_AUTH_YANDEX_OAUTH2_KEY: "${PROD_YANDEX_OAUTH2_KEY:-}"
+      SOCIAL_AUTH_YANDEX_OAUTH2_SECRET: "${PROD_YANDEX_OAUTH2_SECRET:-}"
+      SOCIAL_AUTH_GOOGLE_OAUTH2_KEY: "${PROD_GOOGLE_OAUTH2_KEY:-}"
+      SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET: "${PROD_GOOGLE_OAUTH2_SECRET:-}"
+    command:
+      - sh
+      - -ec
+      - |
+        python manage.py check_production_database
+        python manage.py collectstatic --noinput
+        exec gunicorn plaster_shop.wsgi:application \
+          --bind 0.0.0.0:8000 \
+          --workers "$${GUNICORN_WORKERS}"
+    ports:
+      - "127.0.0.1:${PROD_WEB_PORT:-8000}:8000"
+    volumes:
+      - type: bind
+        source: "${PROD_MEDIA_DIR:?Set PROD_MEDIA_DIR}"
+        target: /app/media
+        bind:
+          create_host_path: false
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          from http.client import HTTPConnection
+          connection = HTTPConnection("127.0.0.1", 8000, timeout=3)
+          connection.request("GET", "/healthz/")
+          raise SystemExit(connection.getresponse().status != 200)
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 60s
+    logging: *logging
+
+volumes:
+  postgres_data:

@@ -10,7 +10,12 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 import os
+import re
 from pathlib import Path
+from urllib.parse import urlsplit
+
+from django.core.exceptions import ImproperlyConfigured
+from django.http.request import split_domain_port
 from dotenv import load_dotenv
 
 
@@ -41,6 +46,65 @@ ALLOWED_HOSTS = [
     ).split(',')
     if host.strip()
 ]
+
+# Production Compose sets this explicitly. Development uses Django's defaults.
+if (https_mode := os.getenv('PROD_HTTPS_MODE')) is not None:
+    if https_mode not in {'http-loopback', 'proxy-https'}:
+        raise ImproperlyConfigured('PROD_HTTPS_MODE must be http-loopback or proxy-https.')
+
+    loopback_hosts = {'localhost', '127.0.0.1', '[::1]'}
+    proxy_https = https_mode == 'proxy-https'
+    if not ALLOWED_HOSTS:
+        raise ImproperlyConfigured('Production ALLOWED_HOSTS requires exact host names without ports.')
+    for host in ALLOWED_HOSTS:
+        domain, port = split_domain_port(host)
+        if not domain or port or domain.startswith('.') or '*' in host:
+            raise ImproperlyConfigured('Production ALLOWED_HOSTS requires exact host names without ports.')
+    if not proxy_https and not set(ALLOWED_HOSTS) <= loopback_hosts:
+        raise ImproperlyConfigured('http-loopback requires loopback-only ALLOWED_HOSTS.')
+
+    hsts_seconds = os.getenv('PROD_HSTS_SECONDS', '0')
+    try:
+        if not re.fullmatch(r'[0-9]+', hsts_seconds):
+            raise ValueError
+        hsts_seconds = int(hsts_seconds)
+    except ValueError:
+        raise ImproperlyConfigured('PROD_HSTS_SECONDS must be a nonnegative integer.') from None
+
+    CSRF_TRUSTED_ORIGINS = [
+        value.strip()
+        for value in os.getenv('PROD_CSRF_TRUSTED_ORIGINS', '').split(',')
+        if value.strip()
+    ]
+    for origin in CSRF_TRUSTED_ORIGINS:
+        try:
+            parsed = urlsplit(origin)
+            domain, _ = split_domain_port(parsed.netloc)
+            valid_origin = (
+                not any(char.isspace() for char in origin)
+                and not any(char in origin for char in '?#')
+                and not parsed.path
+                and bool(domain)
+                and not domain.startswith('.')
+                and (parsed.port is None or parsed.port > 0)
+                and (
+                    parsed.scheme == 'https' if proxy_https
+                    else parsed.scheme in {'http', 'https'} and domain in loopback_hosts
+                )
+            )
+        except ValueError:
+            valid_origin = False
+        if not valid_origin:
+            raise ImproperlyConfigured('PROD_CSRF_TRUSTED_ORIGINS requires exact origins for the selected mode.')
+
+    SECURE_SSL_REDIRECT = proxy_https
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') if proxy_https else None
+    SESSION_COOKIE_SECURE = proxy_https
+    CSRF_COOKIE_SECURE = proxy_https
+    SECURE_HSTS_SECONDS = hsts_seconds if proxy_https else 0
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
+    SECURE_REDIRECT_EXEMPT = [r'^healthz/$'] if proxy_https else []
 
 # Application definition
 

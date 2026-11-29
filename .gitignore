@@ -3,6 +3,21 @@ venv/
 
 # Environment variables
 .env
+.env.*
+!/.env.production.example
+
+# Runtime data
+/media/
+/staticfiles/
+/prod-test-media/
+/db-security-test-media/
+/db-security-init-test-media/
+db.sqlite3*
+*.log
+*.dump
+*.sql.gz
+*.sarif
+/backups/
 
 # IDE
 .idea/
