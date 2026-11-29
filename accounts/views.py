@@ -8,27 +8,55 @@ from .models import EmailVerificationCode
 from django.contrib.auth.models import User, Group
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.decorators import login_required, permission_required
+from django.template.loader import render_to_string
 
 
 # Представление для регистрации и отправки кода подтвержденния на эл. почту.
 def register(request):
-    if request.method == 'POST':# Если метод POST, то:
-        form = CustomRegisterForm(request.POST)# Заполняем форму данными из запроса.
-        if form.is_valid():# Если форма валидна, то:
-            user = form.save()# Сохраняем пользователя в БД и помещаем в переменную user.
-            code = EmailVerificationCode.generate_code(user)# Генерируем код с помощью метода класса generate_code().
-            send_mail(# Отправляем сообщение с кодом.
+    if request.method == 'POST':
+        form = CustomRegisterForm(request.POST)
+
+        if form.is_valid():
+            user = form.save()
+
+            # Генерируем код подтверждения.
+            code = EmailVerificationCode.generate_code(user)
+
+            # Формируем HTML-содержимое письма.
+            html_message = render_to_string(
+                'accounts/verification_code.html',
+                {'code': code}
+            )
+
+            # Отправляем письмо.
+            send_mail(
                 subject='Подтверждение почты - Лавка Ирины Плотниковой',
-                message=f'Ваш код подтверждения: {code}\nДействителен 10 минут.',
+                message=(
+                    f'Ваш код подтверждения: {code}\n'
+                    'Действителен 10 минут.'
+                ),
                 from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[user.email],
-                fail_silently=False
+                fail_silently=False,
+                html_message=html_message
             )
-            messages.success(request, 'Регистрация прошла успешно! Проверьте email и введите код.')
-            return redirect('email_code_confirmation')# Перенаправляем на страницу с формой подстверждения кода.
+
+            messages.success(
+                request,
+                'Регистрация прошла успешно! '
+                'Проверьте email и введите код.'
+            )
+
+            return redirect('email_code_confirmation')
+
     else:
         form = CustomRegisterForm()
-    return render(request, 'accounts/registration_page.html', {'form': form})
+
+    return render(
+        request,
+        'accounts/registration_page.html',
+        {'form': form}
+    )
 
 
 # Представление для подтверждения кода email.

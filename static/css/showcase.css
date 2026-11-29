@@ -172,7 +172,6 @@
     border-radius: 10px;
     overflow: hidden;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-    transition: all 0.4s ease;
     display: flex;
     flex-direction: column;
     height: 100%;

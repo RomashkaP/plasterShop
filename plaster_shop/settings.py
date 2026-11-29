@@ -17,10 +17,11 @@ from dotenv import load_dotenv
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-MEDIA_URL = '/media/'
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+load_dotenv(BASE_DIR / '.env')
 
-load_dotenv()
+MEDIA_URL = '/media/'
+MEDIA_ROOT = os.getenv('MEDIA_ROOT', os.path.join(BASE_DIR, 'media'))
+
 
 
 # Quick-start development settings - unsuitable for production
@@ -30,10 +31,16 @@ load_dotenv()
 SECRET_KEY = os.getenv('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG', 'False') == 'True'
+DEBUG = os.getenv('DEBUG', 'False').strip().lower() == 'true'
 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',')
-
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv(
+        'ALLOWED_HOSTS',
+        '127.0.0.1,localhost'
+    ).split(',')
+    if host.strip()
+]
 
 # Application definition
 
@@ -140,9 +147,25 @@ LOCALE_PATHS = [
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
-STATIC_URL = 'static/'
-STATICFILES_DIRS = [BASE_DIR / "static"]  # если используете разработку
-STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')   # для продакшена (при collectstatic)
+STATIC_URL = '/static/'
+STATIC_ROOT =  BASE_DIR / 'staticfiles'
+
+STATICFILES_DIRS = [
+    BASE_DIR / 'static',
+]
+
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': (
+            'django.contrib.staticfiles.storage.StaticFilesStorage'
+            if DEBUG
+            else 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+        ),
+    },
+}
 
 # Настройки WhiteNoise для сжатия и "вечного кэширования"
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
@@ -197,23 +220,3 @@ LOGGING = {
     },
 }
 
-# reset
-# Настройки Yandex Cloud Storage
-if not DEBUG:  # Только для продакшена (Render)
-    DEFAULT_FILE_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
-    
-    # Данные из твоего сервисного аккаунта
-    AWS_ACCESS_KEY_ID = os.getenv('YC_ACCESS_KEY_ID')
-    AWS_SECRET_ACCESS_KEY = os.getenv('YC_SECRET_ACCESS_KEY')
-    AWS_STORAGE_BUCKET_NAME = os.getenv('YC_STORAGE_BUCKET_NAME')
-    AWS_S3_ENDPOINT_URL = 'https://storage.yandexcloud.net'
-    AWS_S3_REGION_NAME = 'ru-central1'  # Регион по умолчанию
-    
-    # Опциональные настройки
-    AWS_QUERYSTRING_AUTH = False  # Убирает подпись из URL (для публичного доступа)
-    AWS_DEFAULT_ACL = 'public-read'  # Публичный доступ к файлам
-    AWS_LOCATION = 'media'  # Папка внутри бакета (необязательно)
-    
-    # Настройки для корректной работы
-    AWS_S3_VERIFY = True
-    AWS_S3_ADDRESSING_STYLE = 'virtual'
