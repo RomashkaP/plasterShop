@@ -37,7 +37,7 @@ server {
     client_max_body_size 20m;
 
     location ^~ /media/ {
-        alias /srv/plaster-shop/media/;
+        alias /srv/plaster-shop-data/media/;
         autoindex off;
         add_header X-Content-Type-Options nosniff always;
         # Add the same HSTS max-age as Django after HTTPS verification.
