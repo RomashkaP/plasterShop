@@ -81,11 +81,15 @@ class PasswordResetTests(TestCase):
 
     def test_password_validation(self):
         clean_path = self.client.get(reset_link(self.user)).url
-        response = self.client.post(clean_path, {'new_password1':'1','new_password2':'1'})
+        response = self.client.post(clean_path, {'new_password1':'qZ3!pV6#m','new_password2':'qZ3!pV6#m'})
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.context['form'].errors)
+        self.assertEqual(response.context['form'].errors.as_data()['new_password2'][0].code, 'password_too_short')
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password(OLD_PASSWORD))
+        password = ' qZ3!pV6#m '
+        self.client.post(clean_path, {'new_password1': password, 'new_password2': password})
+        self.client.post(reverse('login'), {'email': self.user.email, 'password': password})
+        self.assertEqual(self.client.session['_auth_user_id'], str(self.user.pk))
 
     def test_policy_and_indistinguishable_public_responses(self):
         excluded = [

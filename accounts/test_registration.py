@@ -86,6 +86,18 @@ class RegistrationTests(TestCase):
         self.verify('000007')
         self.assertFalse(User.objects.exists())
 
+    def test_registration_uses_django_minimum_and_keeps_password_whitespace(self):
+        data = form_data()
+        data.update(password1='qZ3!pV6#m', password2='qZ3!pV6#m')
+        response = self.client.post(reverse('registration'), data)
+        self.assertEqual(response.context['form'].errors.as_data()['password1'][0].code, 'password_too_short')
+        self.mail.assert_not_called()
+        password = ' qZ3!pV6#m '
+        data.update(password1=password, password2=password)
+        self.client.post(reverse('registration'), data)
+        self.verify('000007')
+        self.assertTrue(User.objects.get().check_password(password))
+
     def test_different_session_cannot_redeem_another_requests_code(self):
         self.start()
         other = Client()
@@ -237,6 +249,23 @@ class ConcurrentRegistrationTests(TransactionTestCase):
         results = self.race(lambda request: confirm(request, '000007') is not None)
         self.assertCountEqual(results, [True, False])
         self.assertEqual(User.objects.count(), 1)
+
+    def test_concurrent_wrong_codes_share_a_rolling_email_budget(self):
+        RegistrationEvent.objects.update(created_at=timezone.now()-timedelta(minutes=2))
+        data = form_data('anothername')
+        data['email'] = self.pending.email
+        second = session_request()
+        with patch('accounts.registration.secrets.randbelow', return_value=8):
+            issue_code(second, data)
+        for _ in range(4):
+            confirm(session_request(self.pending.pk), '000009')
+        self.race(lambda req: confirm(req, '000009'),
+                  [self.pending.pk, second.session[SESSION_KEY]])
+        failures = RegistrationEvent.objects.filter(kind='failure')
+        self.assertEqual(failures.count(), 5)
+        self.assertIsNone(confirm(second, '000008'))
+        failures.update(created_at=timezone.now()-timedelta(hours=1, seconds=1))
+        self.assertIsNotNone(confirm(second, '000008'))
 
     def test_concurrent_registrations_same_email(self):
         RegistrationEvent.objects.update(created_at=timezone.now()-timedelta(minutes=2))

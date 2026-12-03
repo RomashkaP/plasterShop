@@ -10,6 +10,26 @@ services:
   db:
     image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - log_statement=none
+      - -c
+      - log_min_error_statement=panic
+      - -c
+      - log_error_verbosity=terse
+      - -c
+      - log_parameter_max_length=0
+      - -c
+      - log_parameter_max_length_on_error=0
+      - -c
+      - log_duration=off
+      - -c
+      - log_min_duration_statement=-1
+      - -c
+      - log_min_duration_sample=-1
+      - -c
+      - log_transaction_sample_rate=0
     environment:
       POSTGRES_DB: "${PROD_DB_NAME:?Set PROD_DB_NAME}"
       POSTGRES_USER: "${PROD_DB_USER:?Set PROD_DB_USER}"
@@ -47,6 +67,11 @@ services:
       ALLOWED_HOSTS: "${PROD_ALLOWED_HOSTS:?Set PROD_ALLOWED_HOSTS}"
       PROD_HTTPS_MODE: "${PROD_HTTPS_MODE-proxy-https}"
       REGISTRATION_TRUSTED_PROXIES: "${PROD_REGISTRATION_TRUSTED_PROXIES:-}"
+      REGISTRATION_MAX_ATTEMPTS: "${PROD_REGISTRATION_MAX_ATTEMPTS:-5}"
+      REGISTRATION_EMAIL_MAX_ATTEMPTS: "${PROD_REGISTRATION_EMAIL_MAX_ATTEMPTS:-5}"
+      LOGIN_PAIR_MAX_FAILURES: "${PROD_LOGIN_PAIR_MAX_FAILURES:-5}"
+      LOGIN_SOURCE_MAX_FAILURES: "${PROD_LOGIN_SOURCE_MAX_FAILURES:-60}"
+      LOGIN_FAILURE_WINDOW_MINUTES: "${PROD_LOGIN_FAILURE_WINDOW_MINUTES:-15}"
       PROD_HSTS_SECONDS: "${PROD_HSTS_SECONDS-0}"
       PROD_CSRF_TRUSTED_ORIGINS: "${PROD_CSRF_TRUSTED_ORIGINS:-}"
       DB_HOST: db

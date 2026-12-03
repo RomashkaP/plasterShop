@@ -13,11 +13,12 @@ class CustomRegisterForm(forms.Form):
     password1 = forms.CharField(
         label='Пароль',
         widget=forms.PasswordInput,
-        min_length=10
+        strip=False,
     )
     password2 = forms.CharField(
         label='Подтверждение пароля',
-        widget=forms.PasswordInput
+        widget=forms.PasswordInput,
+        strip=False,
     )
 
     def clean_username(self):
@@ -34,13 +35,16 @@ class CustomRegisterForm(forms.Form):
             raise ValidationError('Пользователь с таким email уже зарегистрирован.')
         return email
 
-    def clean_password1(self):
-        password = self.cleaned_data.get('password1')
-        try:
-            validate_password(password) # Функция валидации пароля django.
-        except ValidationError as e:
-            raise ValidationError(e.messages)
-        return password
+    def clean(self):
+        data = super().clean()
+        if 'password1' in data:
+            user = User(**{field: data[field] for field in
+                           ('username', 'email', 'first_name', 'last_name') if field in data})
+            try:
+                validate_password(data['password1'], user)
+            except ValidationError as exc:
+                self.add_error('password1', exc)
+        return data
 
     def clean_password2(self):
         password1 = self.cleaned_data.get('password1')
@@ -64,7 +68,7 @@ class LoginForm(forms.Form):
     password = forms.CharField(
         label='Пароль',
         widget=forms.PasswordInput,
-        min_length=10
+        strip=False,
     )
 
 # Форма для ввода нового имени пользователя

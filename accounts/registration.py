@@ -83,7 +83,7 @@ def issue_code(request, data=None):
         lock_keys(email_key, source_key)
         now = timezone.now()
         check_send_budget(email_key, source_key, now)
-        if failures(email_key, now) >= settings.REGISTRATION_MAX_ATTEMPTS:
+        if failures(email_key, now) >= settings.REGISTRATION_EMAIL_MAX_ATTEMPTS:
             raise RegistrationError(LIMIT_MESSAGE)
         if data is not None:
             pending.password_hash = make_password(data['password1'])
@@ -129,6 +129,8 @@ def confirm(request, code):
     lock_keys(email_key)
     now = timezone.now()
     if pending.expires_at <= now or pending.attempts >= settings.REGISTRATION_MAX_ATTEMPTS:
+        return None
+    if failures(email_key, now) >= settings.REGISTRATION_EMAIL_MAX_ATTEMPTS:
         return None
     if not constant_time_compare(code_digest(pending, code), pending.code_digest):
         pending.attempts += 1

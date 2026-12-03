@@ -1,10 +1,65 @@
+from datetime import timedelta
 from unittest.mock import patch
 
+from django.contrib.auth.hashers import make_password
+from django.contrib.auth.models import User
 from django.core import mail
 from django.core.exceptions import ImproperlyConfigured
-from django.test import SimpleTestCase, override_settings
+from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
 
 from .email import send_account_email
+from .models import RegistrationEvent
+from .views import change_username
+
+
+class AccountProfileTests(TestCase):
+    def test_username_update_preserves_new_password_and_access_flags(self):
+        user = User.objects.create_superuser('old', 'old@example.test', 'old-fixture-password')
+        request = RequestFactory().post(reverse('change_username'), {'username': 'new'})
+        request.user = user
+        password = make_password('different-fixture-password')
+        fields = {'password': password, 'email': 'new@example.test', 'is_active': False,
+                  'is_staff': False, 'is_superuser': False}
+        User.objects.filter(pk=user.pk).update(**fields)
+        with patch('accounts.views.messages.success'):
+            self.assertEqual(change_username(request).status_code, 302)
+        user.refresh_from_db()
+        self.assertEqual(user.username, 'new')
+        for field, value in fields.items():
+            self.assertEqual(getattr(user, field), value)
+
+
+@override_settings(LOGIN_PAIR_MAX_FAILURES=1, LOGIN_SOURCE_MAX_FAILURES=2, LOGIN_FAILURE_WINDOW_MINUTES=15)
+class AccountLoginTests(TestCase):
+    def test_existing_short_password_with_whitespace(self):
+        user = User.objects.create_user('fixture', 'fixture@example.test', ' aB!2 ')
+        self.client.post(reverse('login'), {'email': user.email, 'password': ' aB!2 '})
+        self.assertEqual(self.client.session['_auth_user_id'], str(user.pk))
+
+    def test_login_limits_pair_and_source_with_rolling_expiration(self):
+        user = User.objects.create_user('fixture', 'fixture@example.test', 'correct-fixture-pass')
+
+        def attempt(client, email, password, source):
+            return client.post(reverse('login'), {'email': email, 'password': password}, REMOTE_ADDR=source)
+
+        first = '192.0.2.1'
+        response = attempt(self.client, user.email.upper(), 'wrong', first)
+        limited = attempt(self.client, user.email, 'correct-fixture-pass', first)
+        self.assertEqual(limited.url, response.url)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        other = Client()
+        attempt(other, user.email, 'correct-fixture-pass', '192.0.2.2')
+        self.assertEqual(other.session['_auth_user_id'], str(user.pk))
+        unknown = attempt(self.client, 'unknown@example.test', 'wrong', first)
+        self.assertEqual(unknown.url, response.url)
+        attempt(self.client, 'second-unknown@example.test', 'wrong', first)
+        events = RegistrationEvent.objects.filter(kind='login')
+        self.assertEqual(events.count(), 2)
+        events.update(created_at=timezone.now() - timedelta(minutes=15, seconds=1))
+        attempt(self.client, user.email, 'correct-fixture-pass', first)
+        self.assertEqual(self.client.session['_auth_user_id'], str(user.pk))
 
 
 @override_settings(

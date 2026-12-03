@@ -1,14 +1,13 @@
 from django.contrib import messages
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.models import User
 from django.shortcuts import redirect, render
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 
 from .forms import ChangeUsernameForm, CustomRegisterForm, EmailVerificationForm, LoginForm
 from .registration import DeliveryError, INVALID_MESSAGE, SESSION_KEY, RegistrationError, confirm, issue_code
-from .identity import users_by_email
+from .password_login import authenticate_email
 from .yandex import PROVIDER, can_link
 
 
@@ -61,17 +60,14 @@ def profile_page_view(request):
 
 
 # Представление для авторизации
+@sensitive_post_parameters('password')
 def login_view(request):
     if request.method == 'POST':
         form = LoginForm(request.POST)
         if form.is_valid():
             email = form.cleaned_data['email']
             password = form.cleaned_data['password']
-            try:
-                user = users_by_email(email).get()
-                user = authenticate(request, username=user.username, password=password)
-            except (User.DoesNotExist, User.MultipleObjectsReturned):
-                user = None
+            user = authenticate_email(request, email, password)
 
             if user is not None:# Если пользователь существует и пароли совпадают:
                 login(request, user)# Логиним.
@@ -97,6 +93,7 @@ def password_recovery_unavailable(request):
     return redirect('login')
 
 # Представление для смены имени пользователя                
+@login_required
 def change_username(request):
     if request.method == 'POST':
         form = ChangeUsernameForm(request.POST)
@@ -104,7 +101,7 @@ def change_username(request):
             new_username = form.cleaned_data['username']
             user = request.user
             user.username = new_username
-            user.save()
+            user.save(update_fields=['username'])
             messages.success(request, 'Имя пользователя успешно изменено.')
             return redirect('profile_page')
     else:
