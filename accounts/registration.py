@@ -14,6 +14,7 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.debug import sensitive_variables
 
 from .email import send_account_email
+from .identity import users_by_email
 from .models import PendingRegistration, RegistrationEvent
 
 
@@ -136,11 +137,7 @@ def confirm(request, code):
                                          source_key=digest('source', source_address(request)))
         return None
 
-    # auth_user.email has no unique constraint. Serialize this short check/insert
-    # with writers outside registration (including admin and social-auth).
-    with connection.cursor() as cursor:
-        cursor.execute('LOCK TABLE auth_user IN SHARE ROW EXCLUSIVE MODE')
-    if User.objects.filter(email__iexact=pending.email).exists() or User.objects.filter(username=pending.username).exists():
+    if users_by_email(pending.email).exists() or User.objects.filter(username=pending.username).exists():
         pending.delete()
         return None
     try:

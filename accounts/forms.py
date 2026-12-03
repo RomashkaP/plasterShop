@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.contrib.auth.password_validation import validate_password
+from .identity import normalize_email, users_by_email
 
 # Форма для регистрации пользователя.
 class CustomRegisterForm(forms.Form):
@@ -28,8 +29,8 @@ class CustomRegisterForm(forms.Form):
         return username
 
     def clean_email(self):
-        email = self.cleaned_data['email'].strip().lower()
-        if User.objects.filter(email__iexact=email).exists():
+        email = normalize_email(self.cleaned_data['email'])
+        if users_by_email(email).exists():
             raise ValidationError('Пользователь с таким email уже зарегистрирован.')
         return email
 

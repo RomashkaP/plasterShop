@@ -2,10 +2,12 @@ from django.contrib.auth.views import PasswordResetCompleteView, PasswordResetDo
 from django.urls import path
 from .password_reset import AccountPasswordResetConfirmView, AccountPasswordResetView
 from .views import *
+from .yandex import begin_link
 
 
 
 urlpatterns = [
+    path('link-yandex/', begin_link, name='link_yandex'),
     path('password-reset/', AccountPasswordResetView.as_view(), name='password_reset'),
     path('password-reset/done/', PasswordResetDoneView.as_view(
         template_name='accounts/password_reset_done.html'), name='password_reset_done'),

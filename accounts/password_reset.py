@@ -15,6 +15,7 @@ from django.views.decorators.debug import sensitive_variables
 
 from .email import send_account_email
 from .models import RegistrationEvent
+from .identity import normalize_email, users_by_email
 from .registration import RegistrationError, check_send_budget, digest, lock_keys, source_address
 
 
@@ -23,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 def eligible_user(email):
     # Include inactive and privileged records when checking ambiguity.
-    matches = list(User.objects.filter(email__iexact=email).order_by('pk')[:2])
+    matches = list(users_by_email(email).order_by('pk')[:2])
     if len(matches) != 1:
         return None
     user = matches[0]
@@ -59,7 +60,7 @@ class AccountPasswordResetView(views.PasswordResetView):
     success_url = reverse_lazy('password_reset_done')
 
     def form_valid(self, form):
-        email_key = digest('reset-email', form.cleaned_data['email'].casefold())
+        email_key = digest('reset-email', normalize_email(form.cleaned_data['email']))
         source_key = digest('reset-source', source_address(self.request))
         with transaction.atomic():
             lock_keys(email_key, source_key)

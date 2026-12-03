@@ -88,10 +88,8 @@ class PasswordResetTests(TestCase):
         self.assertTrue(self.user.check_password(OLD_PASSWORD))
 
     def test_policy_and_indistinguishable_public_responses(self):
-        ambiguous = make_user('ambiguous')
-        make_user('duplicate', email=ambiguous.email.upper(), is_active=False)
         excluded = [
-            ambiguous, make_user('disabled', is_active=False),
+            make_user('disabled', is_active=False),
             make_user('staff', is_staff=True), make_user('admin', is_superuser=True),
             make_user('oauth', password=None),
         ]

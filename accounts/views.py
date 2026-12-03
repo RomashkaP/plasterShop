@@ -8,6 +8,8 @@ from django.views.decorators.http import require_POST
 
 from .forms import ChangeUsernameForm, CustomRegisterForm, EmailVerificationForm, LoginForm
 from .registration import DeliveryError, INVALID_MESSAGE, SESSION_KEY, RegistrationError, confirm, issue_code
+from .identity import users_by_email
+from .yandex import PROVIDER, can_link
 
 
 @sensitive_post_parameters('password1', 'password2')
@@ -54,7 +56,8 @@ def send_confirmation_code_again(request):
 # Представление для страницы профиля.
 @login_required
 def profile_page_view(request):
-    return render(request, 'accounts/profile_page.html')
+    linked = request.user.social_auth.filter(provider=PROVIDER).exists()
+    return render(request, 'accounts/profile_page.html', {'can_link_yandex': can_link(request.user) and not linked})
 
 
 # Представление для авторизации
@@ -65,14 +68,8 @@ def login_view(request):
             email = form.cleaned_data['email']
             password = form.cleaned_data['password']
             try:
-                try:
-                    user = User.objects.get(email=email)
-                except User.DoesNotExist:
-                    user = User.objects.get(email=email.lower())
+                user = users_by_email(email).get()
                 user = authenticate(request, username=user.username, password=password)
-                # Проверяем логин и пароль с помощью функции django authenticate().
-                # На будущее - лучше сразу использовать кастомную модель пользователя с email как уникальным полем
-                # и USERNAME_FIELD = 'email'.
             except (User.DoesNotExist, User.MultipleObjectsReturned):
                 user = None
 
@@ -84,7 +81,7 @@ def login_view(request):
                 return redirect('login')
     else:
         form = LoginForm()
-        return render(request, 'accounts/login_page.html', {'form': form})
+    return render(request, 'accounts/login_page.html', {'form': form})
 
 
 # Представление для выхода из профиля.

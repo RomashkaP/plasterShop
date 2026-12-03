@@ -52,6 +52,15 @@
             <p><a href="{% url 'change_username' %}">Сменить имя пользователя</a></p>
         </div>
 
+        {% if can_link_yandex %}
+            <form method="post" action="{% url 'link_yandex' %}" class="auth-form">
+                {% csrf_token %}
+                <label for="link-password">Подтвердите пароль для привязки Яндекс ID</label>
+                <input id="link-password" name="password" type="password" autocomplete="current-password" required>
+                <button type="submit">Привязать Яндекс ID</button>
+            </form>
+        {% endif %}
+
         <div class="divider"></div>
 
         <div class="auth-links">
