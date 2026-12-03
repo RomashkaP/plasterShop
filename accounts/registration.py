@@ -53,8 +53,8 @@ def lock_keys(*keys):
             cursor.execute('SELECT pg_advisory_xact_lock(%s)', [lock_id])
 
 
-def check_send_budget(email_key, source_key, now):
-    sends = RegistrationEvent.objects.filter(kind='send', created_at__gt=now - HOUR)
+def check_send_budget(email_key, source_key, now, *, kind='send'):
+    sends = RegistrationEvent.objects.filter(kind=kind, created_at__gt=now - HOUR)
     by_email = sends.filter(email_key=email_key)
     if (by_email.filter(created_at__gt=now - timedelta(seconds=settings.REGISTRATION_COOLDOWN_SECONDS)).exists()
             or by_email.count() >= settings.REGISTRATION_EMAIL_SENDS_PER_HOUR

@@ -25,6 +25,11 @@ server {
     location / {
         return 301 https://shop.example.com$request_uri;
     }
+
+    location ^~ /accounts/password-reset/ {
+        access_log off;
+        return 301 https://shop.example.com$request_uri;
+    }
 }
 
 server {
@@ -43,13 +48,21 @@ server {
         # Add the same HSTS max-age as Django after HTTPS verification.
     }
 
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Host "";
+    proxy_set_header X-Forwarded-Protocol "";
+    proxy_set_header X-Forwarded-SSL "";
+
+    location ^~ /accounts/password-reset/ {
+        access_log off;
+        # Nginx upstream diagnostics can include the full request URI.
+        error_log /dev/null crit;
+        proxy_pass http://127.0.0.1:8000;
+    }
+
     location / {
         proxy_pass http://127.0.0.1:8000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Host "";
-        proxy_set_header X-Forwarded-Protocol "";
-        proxy_set_header X-Forwarded-SSL "";
     }
 }

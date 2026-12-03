@@ -123,6 +123,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'accounts.reset_privacy.reset_privacy',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -272,6 +273,8 @@ REGISTRATION_COOLDOWN_SECONDS = 60
 REGISTRATION_EMAIL_SENDS_PER_HOUR = 5
 REGISTRATION_SOURCE_SENDS_PER_HOUR = 30
 REGISTRATION_MAX_ATTEMPTS = 5
+PASSWORD_RESET_TIMEOUT = 1800
+PASSWORD_RESET_DOMAIN = 'lavka-iriny.ru' if https_mode == 'proxy-https' else None
 
 if EMAIL_USE_SSL and EMAIL_USE_TLS:
     raise ImproperlyConfigured('EMAIL_USE_SSL and EMAIL_USE_TLS cannot both be enabled.')
@@ -295,12 +298,18 @@ LOGOUT_REDIRECT_URL = '/'
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
+    'filters': {
+        'suppress_reset_path': {'()': 'accounts.reset_privacy.SuppressResetPath'},
+    },
     'handlers': {
         'console': {
             'class': 'logging.StreamHandler',
         },
     },
     'loggers': {
+        'django.request': {'filters': ['suppress_reset_path']},
+        'django.security.csrf': {'filters': ['suppress_reset_path']},
+        'django.server': {'filters': ['suppress_reset_path']},
         '': {  # root logger
             'handlers': ['console'],
             'level': 'INFO',
