@@ -2,14 +2,13 @@ from django import forms
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.contrib.auth.password_validation import validate_password
-from django.contrib.auth.forms import SetPasswordForm
 
 # Форма для регистрации пользователя.
 class CustomRegisterForm(forms.Form):
     first_name = forms.CharField(max_length=35, label='Имя')
     last_name = forms.CharField(max_length=35, label='Фамилия')
     username = forms.CharField(max_length=50, label='Псевдоним')
-    email = forms.EmailField(label='Email')
+    email = forms.EmailField(max_length=254, label='Email')
     password1 = forms.CharField(
         label='Пароль',
         widget=forms.PasswordInput,
@@ -21,14 +20,16 @@ class CustomRegisterForm(forms.Form):
     )
 
     def clean_username(self):
-        username = self.cleaned_data.get('username')
+        username = User.normalize_username(self.cleaned_data['username'])
+        if len(username) > 50:
+            raise ValidationError('Псевдоним слишком длинный.')
         if User.objects.filter(username=username).exists():
             raise ValidationError('Пользователь с таким псевдонимом уже зарегистрирован.')
         return username
 
     def clean_email(self):
-        email = self.cleaned_data.get('email')
-        if User.objects.filter(email=email).exists():
+        email = self.cleaned_data['email'].strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
             raise ValidationError('Пользователь с таким email уже зарегистрирован.')
         return email
 
@@ -47,42 +48,23 @@ class CustomRegisterForm(forms.Form):
             raise ValidationError('Пароли не совпадают.')
         return password2
 
-    def save(self):
-        user = User.objects.create_user(
-            username=self.cleaned_data['username'],
-            first_name=self.cleaned_data['first_name'],
-            last_name=self.cleaned_data['last_name'],
-            email=self.cleaned_data['email'],
-            password=self.cleaned_data['password1'],
-            is_active=False # Создаем со значением False для реализации методов подтверждения данных пользователя.
-        )
-        return user
-
 # Форма для кода подтверждения.
 class EmailVerificationForm(forms.Form):
-    code = forms.CharField(
+    code = forms.RegexField(regex=r'^[0-9]{6}\Z',
         label='Код подтверждения',
         max_length=6,
         min_length=6,
-        widget=forms.TextInput(attrs={'placeholder': '1234567'})
+        widget=forms.TextInput(attrs={'placeholder': '123456'})
     )
 
 # Форма для логина.
 class LoginForm(forms.Form):
-    email = forms.EmailField(label='Email')
+    email = forms.EmailField(max_length=254, label='Email')
     password = forms.CharField(
         label='Пароль',
         widget=forms.PasswordInput,
         min_length=10
     )
-
-# Форма для ввода email для смены пароля.
-class EmailInputReplacePasswordForm(forms.Form):
-    email = forms.EmailField(label='Email')
-
-# Форма для ввода нового пароля.
-class ResetPasswordForm(SetPasswordForm):
-    pass
 
 # Форма для ввода нового имени пользователя
 class ChangeUsernameForm(forms.Form):

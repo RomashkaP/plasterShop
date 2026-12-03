@@ -17,11 +17,11 @@ urlpatterns = [
     # Выход из профиля.
     path('logout/', logout_view, name='logout'),
     # Отправка кода подтверждения для сброса пароля.
-    path('send_code_reset_password/', send_code_reset_password_view, name='send_code_reset_password'),
+    path('send_code_reset_password/', password_recovery_unavailable, name='send_code_reset_password'),
     # Потверждение кода для сброса пароля.
-    path('confirmation_code_reset_password/', confirmation_code_reset_password, name='confirmation_code_reset_password'),
+    path('confirmation_code_reset_password/', password_recovery_unavailable, name='confirmation_code_reset_password'),
     # Смена пароля.
-    path('reset_password/', reset_password_view, name='reset_password'),
+    path('reset_password/', password_recovery_unavailable, name='reset_password'),
     # Смена имени пользователя.
     path('change_username/', change_username, name='change_username'),
     ]
