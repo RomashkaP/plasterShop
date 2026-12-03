@@ -63,8 +63,9 @@
 
         <div class="divider"></div>
 
-        <div class="auth-links">
-            <p><a href="{% url 'logout' %}">Выйти из аккаунта</a></p>
-        </div>
+        <form class="auth-links" method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <p><button class="logout-link" type="submit">Выйти из аккаунта</button></p>
+        </form>
     </div>
 {% endblock %}

@@ -1,4 +1,7 @@
+import base64
+import hashlib
 import json
+import logging
 from concurrent.futures import ThreadPoolExecutor
 from io import StringIO
 from threading import Barrier, local
@@ -6,6 +9,7 @@ from time import time
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management import CommandError, call_command
 from django.db import IntegrityError, connections, transaction, connection
@@ -13,6 +17,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from requests import Response
+from requests.exceptions import ConnectionError as ProviderConnectionError
 from social_core.backends.yandex import YandexOAuth2
 from social_django.models import UserSocialAuth
 
@@ -35,15 +40,19 @@ class ProviderFixture:
         self.profile = {'id': '123', 'default_email': EMAIL, 'display_name': 'example'}
         self.enterContext(override_settings(SOCIAL_AUTH_YANDEX_OAUTH2_KEY='fixture',
                                            SOCIAL_AUTH_YANDEX_OAUTH2_SECRET='fixture'))
-        self.enterContext(patch('requests.sessions.Session.request', autospec=True, side_effect=self.reply))
+        self.provider = self.enterContext(
+            patch('requests.sessions.Session.request', autospec=True, side_effect=self.reply)
+        )
         self.enterContext(patch('accounts.registration.send_account_email'))
 
     def reply(self, session, method, url, **kwargs):
         host = urlsplit(url).hostname
         if host == 'oauth.yandex.com' and url.endswith('/token'):
-            payload = {'access_token': 'mock', 'token_type': 'Bearer'}
+            payload = {'access_token': 'mock-access', 'refresh_token': 'mock-refresh', 'token_type': 'Bearer'}
         else:
             self.assertEqual(host, 'login.yandex.ru')
+            self.assertEqual(kwargs['params'], {'format': 'json'})
+            self.assertEqual(kwargs['headers']['Authorization'], 'OAuth mock-access')
             payload = getattr(self.thread_data, 'profile', self.profile)
         response = Response()
         response.url = url
@@ -194,6 +203,120 @@ class IdentityTests(ProviderFixture, TestCase):
 
 
 class OAuthRegressionTests(ProviderFixture, TestCase):
+    def test_pkce_uses_verifier_from_the_requested_state(self):
+        url = reverse('social:begin', args=[PROVIDER])
+        first, second = (
+            parse_qs(urlsplit(self.client.post(url).url).query) for _ in range(2)
+        )
+        transactions = self.client.session
+        first_state, second_state = first['state'][0], second['state'][0]
+        first_verifier = transactions[YandexOAuth2().transaction_key(first_state)]['code_verifier']
+        second_verifier = transactions[YandexOAuth2().transaction_key(second_state)]['code_verifier']
+        self.assertNotEqual(first_verifier, second_verifier)
+        self.assertRegex(first_verifier, r'^[A-Za-z0-9._~-]{43,128}$')
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(first_verifier.encode()).digest())
+        self.assertEqual(first['code_challenge'], [challenge.decode().rstrip('=')])
+        self.assertEqual(first['code_challenge_method'], ['S256'])
+        self.assertNotIn('code_verifier', first)
+
+        def reply(session, method, url, **kwargs):
+            if url.endswith('/token'):
+                self.assertEqual(method, 'POST')
+                self.assertEqual(kwargs['data']['code_verifier'], first_verifier)
+                self.assertIsNone(kwargs['params'])
+            return self.reply(session, method, url, **kwargs)
+
+        self.provider.side_effect = reply
+        self.complete(self.client, first_state)
+        self.assertIn('_auth_user_id', self.client.session)
+        self.assertNotIn(YandexOAuth2().transaction_key(first_state), self.client.session)
+
+    def test_missing_pkce_verifier_stops_before_provider_requests(self):
+        state = self.begin(self.client)
+        session = self.client.session
+        key = YandexOAuth2().transaction_key(state)
+        transaction_data = session[key]
+        del transaction_data['code_verifier']
+        session[key] = transaction_data
+        session.save()
+        with patch('requests.sessions.Session.request') as provider:
+            self.assertEqual(self.complete(self.client, state).status_code, 403)
+        provider.assert_not_called()
+        self.assert_no_identity(self.client)
+
+    def test_tokens_are_not_stored_on_first_or_repeat_login(self):
+        self.complete(self.client, self.begin(self.client))
+        link = UserSocialAuth.objects.get(provider=PROVIDER, uid=self.profile['id'])
+        self.assertEqual(link.extra_data, {})
+        link.extra_data = {'metadata': 'keep'}
+        link.save(update_fields=['extra_data'])
+        other = Client()
+        self.complete(other, self.begin(other))
+        self.assertEqual(other.session['_auth_user_id'], str(link.user_id))
+        link.refresh_from_db()
+        self.assertEqual(link.extra_data, {'metadata': 'keep'})
+
+    def test_explicit_link_does_not_store_tokens(self):
+        owner = User.objects.create_user('local', email=EMAIL, password=PASSWORD)
+        self.client.force_login(owner)
+        self.complete(self.client, self.begin(self.client, link=True))
+        link = UserSocialAuth.objects.get(provider=PROVIDER, uid=self.profile['id'])
+        self.assertEqual(link.user_id, owner.pk)
+        self.assertEqual(link.extra_data, {})
+
+    def test_logout_requires_post_and_csrf_and_invalidates_link_intent(self):
+        owner = User.objects.create_user('local', email=EMAIL, password=PASSWORD)
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(owner)
+        profile = client.get(reverse('profile_page'))
+        csrf = client.cookies[settings.CSRF_COOKIE_NAME].value
+        self.assertContains(profile, f'method="post" action="{reverse("logout")}"')
+        begin = client.post(reverse('link_yandex'), {'password': PASSWORD}, HTTP_X_CSRFTOKEN=csrf)
+        state = parse_qs(urlsplit(begin.url).query)['state'][0]
+        self.assertIn(INTENT, client.session)
+
+        self.assertEqual(client.get(reverse('logout')).status_code, 405)
+        self.assertEqual(client.post(reverse('logout')).status_code, 403)
+        self.assertEqual(client.session['_auth_user_id'], str(owner.pk))
+        self.assertIn(INTENT, client.session)
+
+        logged_out = client.post(reverse('logout'), HTTP_X_CSRFTOKEN=csrf)
+        self.assertRedirects(logged_out, reverse('showcase_list'), fetch_redirect_response=False)
+        self.assertNotIn('_auth_user_id', client.session)
+        self.assertNotIn(INTENT, client.session)
+        with patch('requests.sessions.Session.request') as provider:
+            self.assertEqual(self.complete(client, state).status_code, 403)
+        provider.assert_not_called()
+        self.assertFalse(UserSocialAuth.objects.exists())
+
+    @override_settings(SOCIAL_AUTH_YANDEX_OAUTH2_SECRET='client-secret-marker')
+    def test_auth_secrets_are_excluded_from_console_logs(self):
+        stream = StringIO()
+        console = logging.getLogger().handlers[0]
+        with patch.object(console, 'stream', stream):
+            state = self.begin(self.client)
+            with patch('requests.sessions.Session.request', side_effect=ProviderConnectionError(
+                'unstructured-provider-marker'
+            )):
+                response = self.complete(self.client, state)
+            self.assertGreaterEqual(response.status_code, 500)
+            logging.getLogger('django.server').warning(
+                'GET /social-auth/complete/yandex-oauth2/?code=code-marker&state=%s HTTP/1.1', state
+            )
+            logging.getLogger('urllib3.connectionpool').warning(
+                "request failed: {'access_token': 'access-marker', 'refresh_token': 'refresh-marker'}"
+            )
+            logging.getLogger('django.security.DisallowedHost').error(
+                'https://example.test/accounts/password-reset/confirm/uid/reset-marker/'
+            )
+            logging.getLogger('accounts.test').warning('ordinary diagnostic message')
+        logs = stream.getvalue()
+        for secret in (state, 'code-marker', 'access-marker', 'refresh-marker', 'client-secret-marker',
+                       'reset-marker', 'unstructured-provider-marker'):
+            self.assertNotIn(secret, logs)
+        self.assertIn('Social authentication failure:', logs)
+        self.assertIn('ordinary diagnostic message', logs)
+
     def assert_no_identity(self, client):
         self.assertNotIn('_auth_user_id', client.session)
         self.assertFalse(User.objects.exists())
@@ -447,6 +570,31 @@ class EmailMigrationTests(TransactionTestCase):
             self.assertFalse(MigrationExecutor(connection).recorder.applied_migrations().get(('accounts', current)))
         finally:
             User.objects.filter(pk=second.pk).update(email='resolved@example.test')
-            self.migrate(current)
+            self.migrate('0004_remove_yandex_tokens')
         self.assertEqual(users_by_email(EMAIL).get(), first)
         call_command('check_email_uniqueness', stdout=StringIO())
+
+
+class OAuthTokenMigrationTests(TransactionTestCase):
+    def test_cleanup_preserves_links_and_nonsensitive_metadata(self):
+        previous = [('accounts', '0003_unique_user_email')]
+        current = [('accounts', '0004_remove_yandex_tokens')]
+        MigrationExecutor(connection).migrate(previous)
+        try:
+            owner = User.objects.create_user('local', email=EMAIL)
+            extra_data = {'access_token': 'old-access', 'refresh_token': 'old-refresh',
+                          'oauth_token': 'old-oauth', 'metadata': {'keep': True}}
+            yandex = UserSocialAuth.objects.create(
+                user=owner, provider=PROVIDER, uid='legacy', id_key='id', extra_data=extra_data
+            )
+            other = UserSocialAuth.objects.create(
+                user=owner, provider='other', uid='legacy', extra_data=extra_data
+            )
+        finally:
+            MigrationExecutor(connection).migrate(current)
+        yandex.refresh_from_db()
+        other.refresh_from_db()
+        self.assertEqual((yandex.provider, yandex.uid, yandex.user_id, yandex.id_key),
+                         (PROVIDER, 'legacy', owner.pk, 'id'))
+        self.assertEqual(yandex.extra_data, {'metadata': {'keep': True}})
+        self.assertEqual(other.extra_data, extra_data)

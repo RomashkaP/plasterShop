@@ -85,6 +85,7 @@ def login_view(request):
 
 
 # Представление для выхода из профиля.
+@require_POST
 def logout_view(request):
     logout(request)
     return redirect('showcase_list')

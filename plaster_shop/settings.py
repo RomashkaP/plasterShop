@@ -282,10 +282,11 @@ if EMAIL_USE_SSL and EMAIL_USE_TLS:
 # Настройка бэкенда аутентификации
 SOCIAL_AUTH_YANDEX_OAUTH2_KEY=os.getenv('SOCIAL_AUTH_YANDEX_OAUTH2_KEY')
 SOCIAL_AUTH_YANDEX_OAUTH2_SECRET=os.getenv('SOCIAL_AUTH_YANDEX_OAUTH2_SECRET')
+SOCIAL_AUTH_YANDEX_OAUTH2_PKCE_CODE_CHALLENGE_METHOD = 'S256'
 
 
 AUTHENTICATION_BACKENDS = (
-    'social_core.backends.yandex.YandexOAuth2',
+    'accounts.yandex_backend.YandexOAuth2PKCE',
     'django.contrib.auth.backends.ModelBackend'
 )
 
@@ -295,7 +296,6 @@ SOCIAL_AUTH_YANDEX_OAUTH2_PIPELINE = (
     'social_core.pipeline.social_auth.social_uid',
     'social_core.pipeline.social_auth.auth_allowed',
     'accounts.yandex.resolve_identity',
-    'social_core.pipeline.social_auth.load_extra_data',
     'social_core.pipeline.user.user_details',
 )
 
@@ -310,16 +310,23 @@ LOGGING = {
     'disable_existing_loggers': False,
     'filters': {
         'suppress_reset_path': {'()': 'accounts.reset_privacy.SuppressResetPath'},
+        'auth_privacy': {'()': 'accounts.log_privacy.AuthLogPrivacy'},
     },
     'handlers': {
         'console': {
             'class': 'logging.StreamHandler',
+            'filters': ['auth_privacy'],
         },
     },
     'loggers': {
+        'django': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
         'django.request': {'filters': ['suppress_reset_path']},
         'django.security.csrf': {'filters': ['suppress_reset_path']},
-        'django.server': {'filters': ['suppress_reset_path']},
+        'django.server': {
+            'handlers': ['console'], 'filters': ['suppress_reset_path'],
+            'level': 'INFO', 'propagate': False,
+        },
+        'urllib3': {'level': 'WARNING'},
         '': {  # root logger
             'handlers': ['console'],
             'level': 'INFO',

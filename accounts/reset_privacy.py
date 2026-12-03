@@ -4,12 +4,13 @@ from django.utils.cache import add_never_cache_headers
 
 
 RESET_PATH = '/accounts/password-reset/'
+PRIVATE_AUTH_PATHS = (RESET_PATH, '/social-auth/', '/accounts/link-yandex/')
 
 
 def reset_privacy(get_response):
     def middleware(request):
         response = get_response(request)
-        if request.path_info.startswith(RESET_PATH):
+        if request.path_info.startswith(PRIVATE_AUTH_PATHS):
             response['Referrer-Policy'] = 'no-referrer'
             add_never_cache_headers(response)
         return response

@@ -81,12 +81,22 @@
     color: #b6945f;
 }
 
-.auth-links a {
+.auth-links a,
+.auth-links .logout-link {
     color: #b6945f;
     text-decoration: none;
 }
 
-.auth-links a:hover {
+.auth-links .logout-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+}
+
+.auth-links a:hover,
+.auth-links .logout-link:hover {
     text-decoration: underline;
 }
 

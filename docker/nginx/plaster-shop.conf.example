@@ -1,14 +1,32 @@
 # Replace shop.example.com before use. Enable the HTTPS server after issuing the certificate.
+# Include this file in the http context (such as sites-enabled).
+map $uri $plaster_log_path {
+    ~^/accounts/password-reset(?:/|$) /accounts/password-reset/;
+    ~^/accounts/link-yandex(?:/|$) /accounts/link-yandex/;
+    ~^/social-auth(?:/|$) /social-auth/;
+    default $uri;
+}
+
+log_format plaster_safe '$remote_addr [$time_local] "$request_method $plaster_log_path" '
+                        '$status $body_bytes_sent rt=$request_time upstream=$upstream_status '
+                        'urt=$upstream_response_time';
+
+# Request errors can include the raw request line and Referer, even on unrelated paths.
+# Use the access log for request diagnostics, and keep the global error log for Nginx itself.
 server {
     listen 80 default_server;
     listen [::]:80 default_server;
     server_name _;
+    access_log /var/log/nginx/access.log plaster_safe;
+    error_log /dev/null crit;
     return 444;
 }
 
 server {
     listen 443 ssl default_server;
     listen [::]:443 ssl default_server;
+    access_log /var/log/nginx/access.log plaster_safe;
+    error_log /dev/null crit;
     ssl_reject_handshake on;
 }
 
@@ -16,6 +34,8 @@ server {
     listen 80;
     listen [::]:80;
     server_name shop.example.com;
+    access_log /var/log/nginx/access.log plaster_safe;
+    error_log /dev/null crit;
 
     location ^~ /.well-known/acme-challenge/ {
         root /var/www/letsencrypt;
@@ -25,17 +45,14 @@ server {
     location / {
         return 301 https://shop.example.com$request_uri;
     }
-
-    location ^~ /accounts/password-reset/ {
-        access_log off;
-        return 301 https://shop.example.com$request_uri;
-    }
 }
 
 server {
     listen 443 ssl;
     listen [::]:443 ssl;
     server_name shop.example.com;
+    access_log /var/log/nginx/access.log plaster_safe;
+    error_log /dev/null crit;
     ssl_certificate /etc/letsencrypt/live/shop.example.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/shop.example.com/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
@@ -54,13 +71,6 @@ server {
     proxy_set_header X-Forwarded-Host "";
     proxy_set_header X-Forwarded-Protocol "";
     proxy_set_header X-Forwarded-SSL "";
-
-    location ^~ /accounts/password-reset/ {
-        access_log off;
-        # Nginx upstream diagnostics can include the full request URI.
-        error_log /dev/null crit;
-        proxy_pass http://127.0.0.1:8000;
-    }
 
     location / {
         proxy_pass http://127.0.0.1:8000;
