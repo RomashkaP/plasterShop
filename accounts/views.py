@@ -2,8 +2,8 @@ from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.contrib import messages
 from .forms import *
-from django.core.mail import send_mail, EmailMultiAlternatives
-from django.conf import settings
+from django.db import transaction
+from .email import send_account_email
 from .models import EmailVerificationCode
 from django.contrib.auth.models import User, Group
 from django.contrib.auth import login, logout, authenticate
@@ -12,6 +12,7 @@ from django.template.loader import render_to_string
 
 
 # Представление для регистрации и отправки кода подтвержденния на эл. почту.
+@transaction.atomic
 def register(request):
     if request.method == 'POST':
         form = CustomRegisterForm(request.POST)
@@ -29,15 +30,13 @@ def register(request):
             )
 
             # Отправляем письмо.
-            send_mail(
+            send_account_email(
                 subject='Подтверждение почты - Лавка Ирины Плотниковой',
                 message=(
                     f'Ваш код подтверждения: {code}\n'
                     'Действителен 10 минут.'
                 ),
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[user.email],
-                fail_silently=False,
+                recipient=user.email,
                 html_message=html_message
             )
 
@@ -85,6 +84,7 @@ def email_code_confirmation_view(request):
 
 
 # Представление для повторной отправки кода подтверждения.
+@transaction.atomic
 def send_confirmation_code_again(request):
     email = request.POST.get('email') # Достаем email из запроса.
     try:
@@ -93,12 +93,10 @@ def send_confirmation_code_again(request):
         old_code = EmailVerificationCode.objects.get(user=user) # Достаем из БД старый код подтверждения.
         old_code.delete() # Удаляем его.
         code = EmailVerificationCode.generate_code(user) # Генерируем новый код подтверждения.
-        send_mail( # Отправляем его.
+        send_account_email(
             subject='Повторная отправка кода - Лавка Ирины Плотниковой',
             message=f'Ваш код подтверждения: {code}\nДействителен 10 минут.',
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[email],
-            fail_silently=False
+            recipient=email,
         )
         messages.success(request, 'Код отправлен!')
         return redirect('email_code_confirmation')
@@ -150,6 +148,7 @@ def logout_view(request):
 
 
 # Представление отправки кода для смены пароля.
+@transaction.atomic
 def send_code_reset_password_view(request):
     if request.method == 'POST':
         form = EmailInputReplacePasswordForm(request.POST)
@@ -165,12 +164,10 @@ def send_code_reset_password_view(request):
                 if old_code:
                     old_code.delete()
                 code = EmailVerificationCode.generate_code(user)# Генерируем новый код подтверждения.
-                send_mail(
+                send_account_email(
                     subject='Смена пароля - Лавка Ирины Плотниковой',
                     message=f'Ваш код подтверждения: {code}\nДействителен 10 минут.',
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[user.email],
-                    fail_silently=False
+                    recipient=user.email,
                 )
                 messages.info(request, 'Если этот email зарегистрирован, вы получите код.')
                 return redirect('confirmation_code_reset_password')

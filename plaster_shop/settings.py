@@ -240,14 +240,36 @@ STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.yandex.ru'
-EMAIL_USE_SSL = True
-EMAIL_PORT = 465
-EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')
-EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')
-DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+def email_bool(name, default):
+    value = os.getenv(name, default).strip().lower()
+    if value not in {'true', 'false', '1', '0'}:
+        raise ImproperlyConfigured(f'{name} must be True, False, 1 or 0.')
+    return value in {'true', '1'}
+
+
+def email_int(name, default, maximum=None):
+    try:
+        value = int(os.getenv(name, default))
+    except ValueError:
+        raise ImproperlyConfigured(f'{name} must be an integer.') from None
+    if value < 1 or (maximum is not None and value > maximum):
+        raise ImproperlyConfigured(f'{name} is out of range.')
+    return value
+
+
+EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.smtp.EmailBackend')
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.yandex.ru')
+EMAIL_PORT = email_int('EMAIL_PORT', '465', maximum=65535)
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_SSL = email_bool('EMAIL_USE_SSL', 'True')
+EMAIL_USE_TLS = email_bool('EMAIL_USE_TLS', 'False')
+EMAIL_TIMEOUT = email_int('EMAIL_TIMEOUT', '10')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', '')
+PRODUCTION_EMAIL = https_mode is not None
+
+if EMAIL_USE_SSL and EMAIL_USE_TLS:
+    raise ImproperlyConfigured('EMAIL_USE_SSL and EMAIL_USE_TLS cannot both be enabled.')
 
 # Настройка бэкенда аутентификации
 SOCIAL_AUTH_YANDEX_OAUTH2_KEY=os.getenv('SOCIAL_AUTH_YANDEX_OAUTH2_KEY')
