@@ -2,6 +2,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from io import StringIO
 from threading import Barrier, local
+from time import time
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
@@ -12,6 +13,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from requests import Response
+from social_core.backends.yandex import YandexOAuth2
 from social_django.models import UserSocialAuth
 
 from .identity import normalize_email, users_by_email
@@ -189,6 +191,173 @@ class IdentityTests(ProviderFixture, TestCase):
         self.complete(self.client, self.begin(self.client))
         self.assertEqual(self.client.session['_auth_user_id'], str(user.pk))
         self.assertEqual(UserSocialAuth.objects.get().user_id, user.pk)
+
+
+class OAuthRegressionTests(ProviderFixture, TestCase):
+    def assert_no_identity(self, client):
+        self.assertNotIn('_auth_user_id', client.session)
+        self.assertFalse(User.objects.exists())
+        self.assertFalse(UserSocialAuth.objects.exists())
+
+    def test_unchanged_uid_logs_into_same_account(self):
+        self.complete(self.client, self.begin(self.client))
+        link = UserSocialAuth.objects.get()
+        returning = Client()
+        self.complete(returning, self.begin(returning))
+        self.assertEqual(returning.session['_auth_user_id'], str(link.user_id))
+        self.assertEqual(User.objects.count(), 1)
+        self.assertEqual(UserSocialAuth.objects.get().pk, link.pk)
+
+    def test_new_oauth_user_has_no_administrative_permissions(self):
+        self.profile.update(is_staff=True, is_superuser=True)
+        self.complete(self.client, self.begin(self.client))
+        user = UserSocialAuth.objects.get().user
+        self.assertEqual(self.client.session['_auth_user_id'], str(user.pk))
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+        self.assertFalse(user.groups.exists())
+        self.assertFalse(user.user_permissions.exists())
+        self.assertFalse(user.has_perm('auth.change_user'))
+
+    def test_missing_and_invalid_state_stop_before_provider_requests(self):
+        for case in ('missing_parameter', 'missing_session', 'mismatch'):
+            with self.subTest(case=case):
+                client = Client()
+                state = self.begin(client) if case != 'missing_session' else 'unknown-state'
+                params = {'code': 'fixture'}
+                if case != 'missing_parameter':
+                    params['state'] = state if case == 'missing_session' else state + '-wrong'
+                with patch('requests.sessions.Session.request') as provider:
+                    response = client.get(reverse('social:complete', args=[PROVIDER]), params)
+                self.assertEqual(response.status_code, 400 if case == 'missing_parameter' else 403)
+                provider.assert_not_called()
+                self.assert_no_identity(client)
+
+    @override_settings(SOCIAL_AUTH_YANDEX_OAUTH2_STATE_LIFETIME=60)
+    def test_expired_state_stops_before_provider_requests(self):
+        state = self.begin(self.client)
+        with patch('social_core.backends.oauth._time', return_value=int(time()) + 61):
+            with patch('requests.sessions.Session.request') as provider:
+                response = self.complete(self.client, state)
+        self.assertEqual(response.status_code, 403)
+        provider.assert_not_called()
+        self.assert_no_identity(self.client)
+
+    def test_state_from_another_active_session_is_rejected(self):
+        state = self.begin(self.client)
+        other = Client()
+        self.begin(other)
+        with patch('requests.sessions.Session.request') as provider:
+            response = self.complete(other, state)
+        self.assertEqual(response.status_code, 403)
+        provider.assert_not_called()
+        self.assert_no_identity(other)
+        # A rejected callback must not consume the initiating session's state.
+        self.complete(self.client, state)
+        self.assertIn('_auth_user_id', self.client.session)
+
+    def test_login_callback_cannot_be_reused(self):
+        state = self.begin(self.client)
+        self.complete(self.client, state)
+        link = UserSocialAuth.objects.get()
+        with patch('requests.sessions.Session.request') as provider:
+            response = self.complete(self.client, state)
+        self.assertEqual(response.status_code, 403)
+        provider.assert_not_called()
+        self.assertEqual(self.client.session['_auth_user_id'], str(link.user_id))
+        self.assertEqual(User.objects.count(), 1)
+        self.assertEqual(UserSocialAuth.objects.get().pk, link.pk)
+
+    def test_external_next_is_rejected_at_begin_and_callback(self):
+        for next_url in ('https://attacker.example/steal', '//attacker.example/steal',
+                         r'/\attacker.example/steal'):
+            for stage in ('begin', 'callback'):
+                with self.subTest(next=next_url, stage=stage):
+                    client = Client()
+                    response = client.post(reverse('social:begin', args=[PROVIDER]),
+                                           {'next': next_url} if stage == 'begin' else {})
+                    state = parse_qs(urlsplit(response.url).query)['state'][0]
+                    params = {'state': state, 'code': 'fixture'}
+                    if stage == 'callback':
+                        params['next'] = next_url
+                    response = client.get(reverse('social:complete', args=[PROVIDER]), params)
+                    self.assertIn('_auth_user_id', client.session)
+                    self.assertRedirects(response, '/', fetch_redirect_response=False)
+
+    def test_provider_permission_denial_has_no_identity_side_effects(self):
+        for linking in (False, True):
+            with self.subTest(linking=linking):
+                client = Client()
+                if linking:
+                    owner = User.objects.create_user('local', email=EMAIL, password=PASSWORD)
+                    client.force_login(owner)
+                state = self.begin(client, link=linking)
+                with patch('requests.sessions.Session.request') as provider:
+                    response = client.get(reverse('social:complete', args=[PROVIDER]),
+                                          {'state': state, 'error': 'access_denied'})
+                self.assertEqual(response.status_code, 403)
+                provider.assert_not_called()
+                self.assertFalse(UserSocialAuth.objects.exists())
+                if linking:
+                    self.assertEqual(User.objects.count(), 1)
+                    self.assertEqual(client.session['_auth_user_id'], str(owner.pk))
+                else:
+                    self.assert_no_identity(client)
+
+    def test_link_intent_cannot_be_transferred_to_another_session(self):
+        owner = User.objects.create_user('local', email=EMAIL, password=PASSWORD)
+        self.client.force_login(owner)
+        state = self.begin(self.client, link=True)
+        other = Client()
+        other.force_login(owner)
+        # Preserve valid OAuth context so rejection exercises the intent's session binding.
+        session = other.session
+        key = YandexOAuth2().transaction_key(state)
+        session[key] = self.client.session[key]
+        session[INTENT] = self.client.session[INTENT]
+        session.save()
+        self.complete(other, state)
+        self.assertFalse(UserSocialAuth.objects.exists())
+        self.assertEqual(other.session['_auth_user_id'], str(owner.pk))
+        self.assertNotIn(INTENT, other.session)
+
+    def test_link_intent_rejects_changed_user_with_valid_oauth_context(self):
+        owner = User.objects.create_user('local', email=EMAIL, password=PASSWORD)
+        other = User.objects.create_user('other', email='other@example.test', password=PASSWORD)
+        self.client.force_login(owner)
+        state = self.begin(self.client, link=True)
+        session = self.client.session
+        session['_auth_user_id'] = str(other.pk)
+        session['_auth_user_hash'] = other.get_session_auth_hash()
+        session.save()
+        self.profile['default_email'] = other.email
+        self.complete(self.client, state)
+        self.assertFalse(UserSocialAuth.objects.exists())
+        self.assertEqual(self.client.session['_auth_user_id'], str(other.pk))
+        self.assertNotIn(INTENT, self.client.session)
+
+    def test_link_callback_rejects_logout_or_user_switch(self):
+        owner = User.objects.create_user('local', email=EMAIL, password=PASSWORD)
+        other = User.objects.create_user('other', email='other@example.test', password=PASSWORD)
+        for action in ('logout', 'switch_user'):
+            with self.subTest(action=action):
+                client = Client()
+                client.force_login(owner)
+                state = self.begin(client, link=True)
+                if action == 'logout':
+                    client.logout()
+                else:
+                    client.force_login(other)
+                with patch('requests.sessions.Session.request') as provider:
+                    response = self.complete(client, state)
+                self.assertEqual(response.status_code, 403)
+                provider.assert_not_called()
+                self.assertFalse(UserSocialAuth.objects.exists())
+                self.assertNotIn(INTENT, client.session)
+                if action == 'logout':
+                    self.assertNotIn('_auth_user_id', client.session)
+                else:
+                    self.assertEqual(client.session['_auth_user_id'], str(other.pk))
 
 
 class IdentityRaceTests(ProviderFixture, TransactionTestCase):
