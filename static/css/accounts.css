@@ -1,235 +1,191 @@
-/* ----------------------------
-   СТИЛИ АВТОРИЗАЦИИ — В СТИЛЕ САЙТА
-   ---------------------------- */
-
-.auth-container {
-    max-width: 500px;
-    margin: 3rem auto;
-    padding: 2rem;
-    background: #F5F1ED;
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+.fw-account {
+    padding: clamp(var(--space-6), 5vw, var(--space-16)) var(--layout-gutter) var(--layout-section-gap);
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    line-height: var(--line-height-body);
+    overflow-wrap: anywhere;
 }
 
-.auth-title {
-    font-family: 'Poppins', sans-serif;
-    font-weight: 600;
-    font-size: 1.6em;
-    color: #333;
-    text-align: center;
-    margin: 0 0 1.5rem;
-}
-
-.auth-form p {
-    margin: 0.8rem 0;
-    font-family: 'Open Sans', sans-serif;
-}
-
-.auth-form label {
-    display: block;
-    font-family: 'Open Sans', sans-serif;
-    font-size: 0.95em;
-    color: #555;
-    margin-bottom: 0.4rem;
-}
-
-.auth-form input[type="text"],
-.auth-form input[type="email"],
-.auth-form input[type="password"] {
-    width: 100%;
-    padding: 0.8rem;
-    border: 1px solid #E8E4E0;
-    border-radius: 8px;
-    background: white;
-    font-family: 'Open Sans', sans-serif;
-    font-size: 1em;
-    color: #555;
+.fw-account__panel {
     box-sizing: border-box;
+    display: grid;
+    gap: var(--space-4);
+    max-inline-size: 29rem;
+    margin-inline: auto;
+    padding: clamp(var(--space-4), 4vw, var(--space-8));
+    border: var(--border-width) solid var(--color-border);
 }
 
-.auth-form input:focus {
-    outline: none;
-    border-color: #D4C8B5;
-    box-shadow: 0 0 0 2px rgba(212, 200, 181, 0.2);
+.fw-account__panel--profile {
+    max-inline-size: 42rem;
 }
 
-.auth-form button {
-    margin-top: 1rem;
-    padding: 0.7rem 1.4rem;
-    background: #D4C8B5;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    font-family: 'Open Sans', sans-serif;
-    font-weight: 500;
-    font-size: 1em;
-    cursor: pointer;
-    transition: background 0.3s ease;
-    
-}
-
-.auth-form button:hover {
-    background: #C8BBA5;
-     transform: translateY(-1px);
-}
-
-.auth-links {
-    text-align: center;
-    margin: 1.5rem 0;
-    font-family: 'Open Sans', sans-serif;
-    font-size: 0.95em;
-    color: #b6945f;
-}
-
-.auth-links a,
-.auth-links .logout-link {
-    color: #b6945f;
-    text-decoration: none;
-}
-
-.auth-links .logout-link {
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    cursor: pointer;
-}
-
-.auth-links a:hover,
-.auth-links .logout-link:hover {
-    text-decoration: underline;
-}
-
-.social-auth {
-    margin: 1.5rem 0;
-    text-align: center;
-}
-
-.social-auth form {
-    margin: 0.6rem 0;
-}
-
-.social-auth button {
-    font-family: 'Open Sans', sans-serif;
-    font-size: inherit;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    color: #b6945f;
-    text-decoration: none;
-    font-weight: 600;
-}
-
-
-
-.yandex-icon {
-    width: 22px;
-    height: 22px;
-    margin-left: 6px;
-    vertical-align: middle;
-    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.1));
-}
-
-.alert {
-    background: #e8f5e8;
-    color: #2e7d32;
-    padding: 0.8rem 1rem;
-    border-radius: 8px;
-    border: 1px solid #c8e6c9;
-    font-family: 'Open Sans', sans-serif;
-    font-size: 0.95em;
-    text-align: center;
-    margin: 0 0 1.5rem;
-}
-
-.divider {
-    border: 0;
-    border-top: 1px dashed #e2b384;
-    margin: 1.8rem 0;
-}
-
-/* --- АДАПТИВНОСТЬ --- */
-@media (max-width: 520px) {
-    .auth-container {
-        margin: 1.5rem;
-        padding: 1.5rem;
-    }
-
-    .auth-title {
-        font-size: 1.4em;
-    }
-}
-
-/* --- БЛОК С КОТОМ --- */
-.cat-block {
-    text-align: center;
-    margin-bottom: 2rem;
-    padding: 1.5rem;
-    background: #FFFFFF;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-    border: 1px solid #E8E4E0;
-}
-
-.cat-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    margin: 0 auto 1rem;
-    display: block;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-    background: transparent;
-}
-
-.cat-text {
-    font-family: 'Open Sans', sans-serif;
-    font-size: 0.95em;
-    color: #555;
-    line-height: 1.6;
+.fw-account__panel :is(h1, h2, p, dl, dd) {
     margin: 0;
-    padding: 0 0.5rem;
 }
 
-/* --- АДМИН-ПАНЕЛЬ БЛОК --- */
-.admin-panel-block {
-    background: #FFFFFF;
-    border: 1px solid #D4C8B5;
-    border-radius: 12px;
-    padding: 1.5rem;
-    margin-top: 1.8rem;
+.fw-account__panel h1 {
+    margin-block-end: var(--space-1);
     text-align: center;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
-.admin-panel-block h3 {
-    font-family: 'Poppins', sans-serif;
-    font-weight: 600;
-    font-size: 1.3rem;
-    color: #333;
-    margin: 0 0 1rem;
+.fw-account__panel--profile h1 {
+    text-align: start;
 }
 
-.admin-panel-block a {
-    display: inline-block;
-    padding: 0.7rem 1.6rem;
-    background: #007bff;
-    color: white;
-    text-decoration: none;
-    font-family: 'Poppins', sans-serif;
-    font-weight: 500;
-    font-size: 1rem;
-    border-radius: 8px;
-    transition: all 0.3s ease;
-    box-shadow: 0 2px 6px rgba(0, 123, 255, 0.2);
+.fw-account__copy {
+    color: var(--color-text-muted);
 }
 
-.admin-panel-block a:hover {
-    background: #0056b3;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 10px rgba(0, 123, 255, 0.3);
-    text-decoration: none;
+.fw-account__form,
+.fw-account__fields,
+.fw-account__field,
+.fw-account__section,
+.fw-account__alternative {
+    display: grid;
+    min-inline-size: 0;
 }
 
-.admin-panel-block a:active {
-    transform: translateY(0);
+.fw-account__form,
+.fw-account__fields,
+.fw-account__section {
+    gap: var(--space-4);
+}
+
+.fw-account__field {
+    gap: var(--space-1);
+}
+
+.fw-account__field label {
+    font-size: var(--font-size-control);
+    font-weight: var(--font-weight-semibold);
+}
+
+.fw-account__field input:not([type="hidden"]) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--size-control);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+    transition: border-color var(--duration-fast);
+}
+
+.fw-account__field input::placeholder {
+    color: var(--color-text-muted);
+    opacity: 1;
+}
+
+.fw-account__field input[aria-invalid="true"] {
+    border-color: var(--color-error);
+}
+
+.fw-account__field input:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--focus-offset);
+}
+
+.fw-account__field .helptext,
+.fw-account__field .errorlist {
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-compact);
+}
+
+.fw-account__field .helptext {
+    color: var(--color-text-muted);
+}
+
+.fw-account__field .errorlist {
+    color: var(--color-error);
+}
+
+.fw-account__panel .errorlist,
+.fw-account__field .helptext ul {
+    margin: 0;
+    padding-inline-start: var(--space-4);
+}
+
+.fw-account__field li + li {
+    margin-block-start: var(--space-1);
+}
+
+.fw-account__wide {
+    inline-size: 100%;
+}
+
+.fw-account__alternative {
+    gap: var(--space-2);
+    justify-items: center;
+    padding-block-start: var(--space-4);
+    border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.fw-account__alternative form {
+    inline-size: 100%;
+}
+
+.fw-account__links,
+.fw-account__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.fw-account__links {
+    justify-content: center;
+}
+
+.fw-account__links .fw-button--text,
+.fw-account__alternative > .fw-button--text {
+    color: var(--color-focus);
+}
+
+.fw-account__notice {
+    display: flex;
+    align-items: start;
+    gap: var(--space-2);
+}
+
+.fw-account__section {
+    justify-items: start;
+    padding-block-start: var(--space-4);
+    border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.fw-account__section form,
+.fw-account__section .fw-button {
+    max-inline-size: 100%;
+}
+
+.fw-account__details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: var(--space-3) var(--space-4);
+    inline-size: 100%;
+    box-sizing: border-box;
+    padding: var(--space-4);
+    border-radius: var(--radius-image);
+    background-color: var(--color-bg);
+}
+
+.fw-account__details dt {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+}
+
+.fw-account__details dd {
+    margin-block-start: var(--space-1);
+    font-weight: var(--font-weight-semibold);
+}
+
+@media (forced-colors: active) {
+    .fw-account__field input:focus-visible {
+        outline-color: Highlight;
+    }
 }

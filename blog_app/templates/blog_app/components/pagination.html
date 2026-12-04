@@ -1,0 +1,36 @@
+{% load static %}
+{% static 'icons/lucide.svg' as sprite %}
+<nav class="fw-blog-pagination" aria-label="Страницы блога">
+    <ul>
+        {% if page_obj.has_previous %}
+            <li>
+                <a class="fw-button fw-button--secondary fw-button--icon" rel="prev"
+                   href="?page={{ page_obj.previous_page_number }}" aria-label="Предыдущая страница">
+                    <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <use href="{{ sprite }}#chevron-left"></use>
+                    </svg>
+                </a>
+            </li>
+        {% endif %}
+        {% for number in page_obj.paginator.page_range %}
+            <li>
+                {% if number == page_obj.number %}
+                    <span class="fw-button fw-button--icon" aria-current="page" aria-label="Страница {{ number }}">{{ number }}</span>
+                {% else %}
+                    <a class="fw-button fw-button--secondary fw-button--icon"
+                       href="?page={{ number }}" aria-label="Страница {{ number }}">{{ number }}</a>
+                {% endif %}
+            </li>
+        {% endfor %}
+        {% if page_obj.has_next %}
+            <li>
+                <a class="fw-button fw-button--secondary fw-button--icon" rel="next"
+                   href="?page={{ page_obj.next_page_number }}" aria-label="Следующая страница">
+                    <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <use href="{{ sprite }}#chevron-right"></use>
+                    </svg>
+                </a>
+            </li>
+        {% endif %}
+    </ul>
+</nav>

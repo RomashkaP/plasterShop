@@ -1,57 +1,21 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends 'accounts/account_base.html' %}
 
-{% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/accounts.css' %}">
-{% endblock %}
+{% block title %}<title>Вход в аккаунт — plotnikovashop.ru</title>{% endblock %}
+{% block account_heading %}Вход в аккаунт{% endblock %}
 
-{% block title %}
-    <title>Вход в аккаунт — plotnikovashop.ru</title>
-{% endblock %}
+{% block account_content %}
+    <form class="fw-account__form" method="post">
+        {% csrf_token %}
+        {% include 'accounts/components/fields.html' with form=form only %}
+        <button class="fw-button" type="submit">Войти</button>
+    </form>
 
-{% block content %}
-    <div class="auth-container">
-        <div class="cat-block">
-            <img src="{% static 'img/cat3.jfif' %}" class="cat-img">
-            <p class="cat-text">
-                Пока что, пройдя регистрацию, вы сможете оставлять комментарии в блоге автора.
-                Но аккаунт на нашем сайте понадобится вам в ближайшем будущем, так как
-                мы планируем добавить корзину товаров и систему оплаты заказов прямо на сайте.
-            </p>
-        </div>
-        <h1 class="auth-title">Вход в аккаунт</h1>
+    <div class="fw-account__links">
+        <a class="fw-button fw-button--text" href="{% url 'password_reset' %}">Забыли пароль?</a>
+    </div>
 
-        <div class="divider"></div>
-
-        <div class="social-auth">
-            <form method="post" action="{% url 'social:begin' 'yandex-oauth2' %}">
-                {% csrf_token %}
-                <button type="submit">
-                    Войти через Yandex
-                    <img src="{% static 'img/yandex.webp' %}" class="yandex-icon" alt="">
-                </button>
-            </form>
-        </div>
-
-        <div class="divider"></div>
-
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-
-        <form method="post" class="auth-form">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <button type="submit">Войти</button>
-        </form>
-
-        <div class="divider"></div>
-        
-        <div class="auth-links">
-            <p><a href="{% url 'registration' %}">Нет аккаунта? Зарегистрироваться</a></p>
-            <p><a href="{% url 'password_reset' %}">Забыли пароль?</a></p>
-        </div>
+    <div class="fw-account__alternative">
+        {% include 'accounts/components/yandex_form.html' with button_text='Войти через Яндекс ID' %}
+        <a class="fw-button fw-button--text" href="{% url 'registration' %}">Зарегистрироваться</a>
     </div>
 {% endblock %}

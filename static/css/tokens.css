@@ -1,0 +1,143 @@
+:root {
+    color-scheme: light;
+    --color-bg: #F3EAE1;
+    --color-bg-secondary: #E8DED1;
+    --color-surface: #FAF6EF;
+    --color-text: #2D3020;
+    --color-text-muted: #655F50;
+    --color-primary: #697450;
+    --color-on-primary: #FFFFFF;
+    --color-accent: #9A6326;
+    --color-price: #895520;
+    --color-border: #C5BAA7;
+    --color-border-control: #847760;
+    --color-choice: var(--color-primary);
+    --color-primary-hover: #465536;
+    --color-primary-active: #39462C;
+    --color-focus: #315D47;
+    --color-disabled: #E4D9CB;
+    --color-on-disabled: #655F50;
+    --color-error: #9B302D;
+    --color-error-surface: #FBEAE6;
+    --color-warning: #76500D;
+    --color-warning-surface: #FFF1C9;
+    --color-success: #315B39;
+    --color-success-surface: #E6F0E3;
+    --color-info: #30596B;
+    --color-info-surface: #E7F0F3;
+    --color-footer-bg: #303C2B;
+    --color-footer-text: #FFF6E7;
+    --color-footer-text-muted: #DCD7C6;
+    --color-footer-divider: #87907A;
+
+    --font-heading: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --font-body: "Manrope", system-ui, "Segoe UI", Arial, sans-serif;
+    --font-size-hero: clamp(2.5rem, 1.8rem + 3.55vw, 5rem);
+    --font-size-h1: clamp(2.25rem, 1.75rem + 2.8vw, 4rem);
+    --font-size-h2: clamp(1.875rem, 1.55rem + 1.5vw, 3rem);
+    --font-size-h3: clamp(1.625rem, 1.5rem + 0.6vw, 2rem);
+    --font-size-h4: clamp(1.375rem, 1.3rem + 0.35vw, 1.5rem);
+    --font-size-h5: 1.25rem;
+    --font-size-h6: 1.125rem;
+    --font-size-body: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+    --font-size-small: clamp(0.8125rem, 0.79rem + 0.12vw, 0.875rem);
+    --font-size-control: clamp(0.9375rem, 0.91rem + 0.14vw, 1rem);
+    --font-size-price: clamp(1.25rem, 1.12rem + 0.65vw, 1.625rem);
+    --line-height-display: 1.05;
+    --line-height-heading: 1.15;
+    --line-height-body: 1.6;
+    --line-height-compact: 1.4;
+    --font-weight-regular: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-12: 3rem;
+    --space-16: 4rem;
+    --space-24: 6rem;
+    --layout-gutter: var(--space-4);
+    --layout-section-gap: clamp(var(--space-12), 2.25rem + 4vw, var(--space-24));
+    --container-main: 80rem;
+    --container-article: 47.5rem;
+
+    --radius-sm: 0.375rem;
+    --radius-md: 0.5rem;
+    --radius-image: 0.75rem;
+    --radius-lg: 1rem;
+    --border-width: 1px;
+    --focus-width: 2px;
+    --focus-offset: 2px;
+    --shadow-surface: 0 2px 8px rgb(45 48 32 / 8%);
+    --size-icon-sm: 1rem;
+    --size-icon-md: 1.25rem;
+    --size-icon-lg: 1.5rem;
+    --size-icon-xl: 2rem;
+    --size-control: 2.75rem;
+    --size-choice: 1.25rem;
+
+    --duration-fast: 180ms;
+    --duration-normal: 300ms;
+    --duration-slow: 600ms;
+    --z-sticky: 10;
+    --z-popover: 20;
+    --z-overlay: 30;
+    --z-dialog: 40;
+}
+
+[data-theme="dark"] {
+    color-scheme: dark;
+    --color-bg: #171D13;
+    --color-bg-secondary: #20291B;
+    --color-surface: #232D1F;
+    --color-text: #F2E7D6;
+    --color-text-muted: #C9C0AC;
+    --color-primary: #555F35;
+    --color-on-primary: #FFF6E7;
+    --color-accent: #D8AF72;
+    --color-price: #D8AF72;
+    --color-border: #596149;
+    --color-border-control: #929971;
+    --color-choice: var(--color-price);
+    --color-primary-hover: #626D3C;
+    --color-primary-active: #4D5631;
+    --color-focus: #E8C97B;
+    --color-disabled: #353C2C;
+    --color-on-disabled: #C9C0AC;
+    --color-error: #FFB4A7;
+    --color-error-surface: #482620;
+    --color-warning: #F2D08A;
+    --color-warning-surface: #47391D;
+    --color-success: #B7DCA9;
+    --color-success-surface: #243B27;
+    --color-info: #AEDCE9;
+    --color-info-surface: #203842;
+    --color-footer-bg: #0D140D;
+    --color-footer-divider: #616D55;
+    --shadow-surface: 0 2px 8px rgb(0 0 0 / 18%);
+}
+
+@media (min-width: 48rem) {
+    :root {
+        --layout-gutter: var(--space-6);
+    }
+}
+
+@media (min-width: 64rem) {
+    :root {
+        --layout-gutter: clamp(var(--space-8), 3.2vw, var(--space-12));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --duration-fast: 0ms;
+        --duration-normal: 0ms;
+        --duration-slow: 0ms;
+    }
+}

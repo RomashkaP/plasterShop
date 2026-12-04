@@ -1,0 +1,22 @@
+{% load static %}
+<article class="fw-product-card">
+    <div class="fw-product-card__media">
+        {% with photo=product.images.all|first %}
+            {% if photo.image %}
+                <img src="{{ photo.image.url }}" alt="{{ product.title }}"{% if position > 4 %} loading="lazy"{% endif %}>
+            {% else %}
+                <div class="fw-product-card__placeholder">
+                    <svg class="fw-icon" aria-hidden="true" focusable="false"><use href="{% static 'icons/lucide.svg' %}#image"></use></svg>
+                    <span>Нет фотографии</span>
+                </div>
+            {% endif %}
+        {% endwith %}
+    </div>
+    <h3 class="fw-h4 fw-product-card__title">{{ product.title }}</h3>
+    <p class="fw-price fw-product-card__price">{{ product.price }} ₽</p>
+    <a class="fw-button fw-product-card__action" href="{% url 'product_detail' product.pk %}"
+       aria-label="Подробнее о товаре «{{ product.title }}»">
+        Подробнее
+        <svg class="fw-icon" aria-hidden="true" focusable="false"><use href="{% static 'icons/lucide.svg' %}#arrow-right"></use></svg>
+    </a>
+</article>

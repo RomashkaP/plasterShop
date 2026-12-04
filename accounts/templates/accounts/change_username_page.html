@@ -1,34 +1,15 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends 'accounts/account_base.html' %}
 
-{% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/accounts.css' %}">
-{% endblock %}
+{% block title %}<title>Смена имени пользователя — plotnikovashop.ru</title>{% endblock %}
+{% block account_heading %}Смена имени пользователя{% endblock %}
 
-{% block title %}
-    <title>Смена имени пользователя</title>
-{% endblock %}
-
-{% block content %}
-    <div class="auth-container">
-        <h1 class="auth-title">Смена имени пользователя:</h1>
-
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-
-        <form method="post" class="auth-form">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <button type="submit">Сменить имя пользователя</button>
-        </form>
-
-        <div class="divider"></div>
-
-        <div class="auth-links">
-            <p><a href="{% url 'profile_page' %}">Вернуться на страницу пользователя</a></p>
-        </div>
+{% block account_content %}
+    <form class="fw-account__form" method="post">
+        {% csrf_token %}
+        {% include 'accounts/components/fields.html' with form=form only %}
+        <button class="fw-button" type="submit">Сменить имя пользователя</button>
+    </form>
+    <div class="fw-account__links">
+        <a class="fw-button fw-button--text" href="{% url 'profile_page' %}">Вернуться в профиль</a>
     </div>
 {% endblock %}

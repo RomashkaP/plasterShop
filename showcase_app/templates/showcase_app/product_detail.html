@@ -1,144 +1,60 @@
-<!-- showcase_app/templates/showcase_app/product_detail.html -->
 {% extends 'base.html' %}
 {% load static %}
+
+{% block legacy_assets %}{% endblock %}
+{% block main_class %}{% endblock %}
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/product_detail.css' %}">
 {% endblock %}
 
 {% block title %}
-    <title>{{ product.title }} — plotnikovashop.ru</title>
+    <title>{{ product.title }} — Лавка Ирины Плотниковой</title>
 {% endblock %}
 
 {% block content %}
-    <div class="container">
-        <div class="product-detail-container">
-            <!-- Галерея -->
-            <div class="gallery">
-                <!-- Основное изображение -->
-                <div class="main-image-wrapper">
-                    {% if product.images.all %}
-                        <img 
-                            src="{{ product.get_first_image }}" 
-                            alt="{{ product.title }}"
-                            class="main-image"
-                            id="mainImage"
-                            loading="lazy"
-                        >
-                    {% else %}
-                        <div class="main-image-placeholder">
-                            <span>Изображение отсутствует</span>
-                        </div>
-                    {% endif %}
-                </div>
+    <article class="fw-product-detail fw-layout-container" aria-labelledby="product-title">
+        <a class="fw-button fw-button--text fw-product-detail__back" href="{% url 'showcase_list' %}#catalog">
+            <svg class="fw-icon" aria-hidden="true"><use href="{% static 'icons/lucide.svg' %}#arrow-left"></use></svg>
+            Вернуться в каталог
+        </a>
 
-                <!-- Миниатюры -->
-                {% if product.images.all|length > 1 %}
-                    <div class="thumbnails">
-                        {% for image in product.images.all %}
-                            <img 
-                                src="{{ image.image.url }}" 
-                                alt="Миниатюра {{ forloop.counter }}"
-                                class="thumbnail"
-                                onclick="changeMainImage('{{ image.image.url }}')"
-                            >
-                        {% endfor %}
-                    </div>
+        <div class="fw-product-detail__layout">
+            {% include 'showcase_app/components/product_gallery.html' with photos=product.images.all title=product.title only %}
+            <div class="fw-product-detail__info">
+                <h1 class="fw-h1" id="product-title">{{ product.title }}</h1>
+                <p class="fw-price">{{ product.price }} ₽</p>
+
+                {% if product.description %}
+                    <section class="fw-product-detail__description" aria-labelledby="product-description">
+                        <h2 class="fw-h4" id="product-description">Описание</h2>
+                        {{ product.description|linebreaks }}
+                    </section>
                 {% endif %}
-            </div>
 
-            <!-- Описание товара -->
-            <div class="product-info">
-                <h1 class="product-title">{{ product.title }}</h1>
-                <p class="product-price">{{ product.price }} ₽</p>
-
-                <div class="product-description">
-                    <h3>Описание</h3>
-                    <p>{{ product.description|linebreaks }}</p>
-                </div>
-
-                <!-- Характеристики -->
-                <div class="product-specs">
-                    <h3>Характеристики</h3>
-                    <ul class="specs-list">
-                        <li><strong>Высота:</strong> {{ product.characteristics.height }} см</li>
-                        <li><strong>Ширина:</strong> {{ product.characteristics.width }} см</li>
-                        <li><strong>Вес:</strong> {{ product.characteristics.weight }} г</li>
-                        <li><strong>Материал:</strong> {{ product.characteristics.material }}</li>
-                    </ul>
-                </div>
-
-                <!-- Кнопка Telegram -->
-                <a href="https://t.me/your_username" target="_blank" class="btn-telegram">
-                    <img src="{% static 'img/telegram.png' %}" alt="Telegram" class="telegram-icon">
+                <a href="https://t.me/your_username" target="_blank" rel="noopener noreferrer" class="fw-button fw-product-detail__contact">
+                    <svg class="fw-icon" aria-hidden="true"><use href="{% static 'icons/lucide.svg' %}#message-circle"></use></svg>
                     Написать в Telegram
                 </a>
+
+                {% with specs=product.characteristics %}
+                    {% if specs %}
+                        <section aria-labelledby="product-specs">
+                            <h2 class="fw-h4" id="product-specs">Характеристики</h2>
+                            <dl class="fw-product-detail__specs">
+                                <div><dt>Высота</dt><dd>{{ specs.height }} см</dd></div>
+                                <div><dt>Ширина</dt><dd>{{ specs.width }} см</dd></div>
+                                <div><dt>Вес</dt><dd>{{ specs.weight }} г</dd></div>
+                                <div><dt>Материал</dt><dd>{{ specs.material }}</dd></div>
+                            </dl>
+                        </section>
+                    {% endif %}
+                {% endwith %}
             </div>
         </div>
-    </div>
-
-    <!-- Модальное окно для увеличения изображения -->
-    <div id="imageModal" class="modal">
-        <span class="modal-close" onclick="closeModal()">&times;</span>
-        <img class="modal-content" id="zoomedImage">
-    </div>
+    </article>
 {% endblock %}
-
 
 {% block extra_js %}
-<script>
-    // Переключение основного изображения
-    function changeMainImage(src) {
-        document.getElementById('mainImage').src = src;
-    }
-
-    // Увеличение изображения
-    const mainImage = document.getElementById('mainImage');
-    const modal = document.getElementById('imageModal');
-    const zoomedImage = document.getElementById('zoomedImage');
-
-    let isZoomed = false;
-
-    // Открытие модального окна с изображением
-    mainImage.onclick = function () {
-        modal.style.display = "flex";
-        zoomedImage.src = this.src;
-        zoomedImage.classList.remove('zoomed');
-        isZoomed = false;
-    };
-
-    // Закрытие модального окна
-    function closeModal() {
-        modal.style.display = "none";
-        zoomedImage.classList.remove('zoomed');
-        isZoomed = false;
-    }
-
-    // Переключение зума по клику
-    zoomedImage.onclick = function (e) {
-        e.stopPropagation(); // Не закрываем модальное окно
-        if (isZoomed) {
-            this.classList.remove('zoomed');
-            isZoomed = false;
-        } else {
-            this.classList.add('zoomed');
-            isZoomed = true;
-        }
-    };
-
-    // Закрытие при клике вне изображения
-    modal.onclick = function (event) {
-        if (event.target === modal) {
-            closeModal();
-        }
-    };
-
-    // Закрытие по клавише Esc
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-            closeModal();
-        }
-    });
-</script>
+    <script src="{% static 'js/product-gallery.js' %}" defer></script>
 {% endblock %}
-

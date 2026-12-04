@@ -1,0 +1,11 @@
+{% load static %}
+{% static 'icons/lucide.svg' as sprite %}
+{% for message in messages %}
+    <div class="fw-notice fw-account__notice{% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %} fw-notice--error{% elif message.level == DEFAULT_MESSAGE_LEVELS.SUCCESS %} fw-notice--success{% elif message.level == DEFAULT_MESSAGE_LEVELS.WARNING %} fw-notice--warning{% endif %}"
+         role="{% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}alert{% else %}status{% endif %}">
+        <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <use href="{{ sprite }}#{% if message.level == DEFAULT_MESSAGE_LEVELS.SUCCESS %}circle-check{% elif message.level >= DEFAULT_MESSAGE_LEVELS.WARNING %}circle-alert{% else %}info{% endif %}"></use>
+        </svg>
+        <span>{{ message }}</span>
+    </div>
+{% endfor %}

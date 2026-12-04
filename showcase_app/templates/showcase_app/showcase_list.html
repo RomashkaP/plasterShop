@@ -1,81 +1,52 @@
 {% extends 'base.html' %}
 {% load static %}
 
+{% block legacy_assets %}{% endblock %}
+
 {% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/workshop-hero.css' %}">
     <link rel="stylesheet" href="{% static 'css/showcase.css' %}">
 {% endblock %}
 
 {% block title %}
-    <title>Витрина — plotnikovashop.ru</title>
+    <title>Лавка Ирины Плотниковой — авторская мастерская</title>
 {% endblock %}
 
+{% block header %}{% include 'header.html' with header_overlay=True %}{% endblock %}
+{% block main_class %}{% endblock %}
+
 {% block content %}
-    <div class="container">
-        <!-- Основной макет: Товары слева, Категории+Сортировка справа -->
-        <div class="main-row">
-            <!-- Левая часть: Сетка товаров -->
-            <div class="products-wrapper">
-                <div class="products-grid">
-                    {% if products %}
-                        {% for product in products %}
-                            <a href="{{ product.id }}" class="product-card-link">
-                                <article class="product-card">
-                                    <div class="product-image-wrapper">
-                                        {% if product.images.all %}
-                                            <img src="{{ product.get_first_image }}" alt="{{ product.title }}" class="product-image">
-                                        {% else %}
-                                            <div class="product-image-placeholder">Нет изображения</div>
-                                        {% endif %}
-                                    </div>
-                                    <div class="product-info">
-                                        <h4 class="product-title">{{ product.title }}</h4>
-                                        <p class="product-price">{{ product.price }} ₽</p>
-                                    </div>
-                                </article>
-                            </a>
-                        {% endfor %}
-                    {% else %}
-                        <p class="no-products">Пока нет товаров в этой категории.</p>
-                    {% endif %}
-                </div>
+    {% include 'components/showcase_hero.html' %}
+    <section class="fw-catalog fw-layout-container" id="catalog" aria-labelledby="catalog-title" tabindex="-1">
+        <h2 class="fw-catalog__title fw-h2" id="catalog-title">
+            {% if current_category or current_sort == 'price_inc' or current_sort == 'price_dec' %}
+                Каталог изделий
+            {% else %}
+                Новинки мастерской
+            {% endif %}
+        </h2>
+
+        {% url 'showcase_list' as catalog_url %}
+        {% include 'showcase_app/components/catalog_filters.html' with catalog_url=catalog_url categories=categories current_category=current_category current_sort=current_sort only %}
+
+        {% if products %}
+            <div class="fw-catalog__grid">
+                {% for product in products %}
+                    {% include 'showcase_app/components/product_card.html' with product=product position=forloop.counter only %}
+                {% endfor %}
             </div>
-
-            <!-- Правая панель: Категории и Сортировка -->
-            <aside class="sidebar">
-                <!-- Категории -->
-                <div class="categories-widget">
-                    <h2 class="widget-title">Категории</h2>
-                    {% if categories %}
-                        <ul class="categories-list">
-                            <li class="category-item {% if not request.GET.category %}active{% endif %}">
-                                <a href="?">Все товары</a>
-                            </li>
-                            {% for category in categories %}
-                                <li class="category-item {% if request.GET.category == category.id|stringformat:"s" %}active{% endif %}">
-                                    <a href="?category={{ category.id }}">{{ category.title }}</a>
-                                </li>
-                            {% endfor %}
-                        </ul>
-                    {% else %}
-                        <p>Категорий пока нет.</p>
-                    {% endif %}
-                </div>
-
-                <!-- Сортировка -->
-                <div class="sort-controls">
-                    <h3 class="sort-title">Сортировка</h3>
-                    <div class="sort-options">
-                        <a href="?{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}sort=price_inc"
-                           class="sort-link {% if request.GET.sort == 'price_inc' %}active{% endif %}">
-                            Дешевле
-                        </a>
-                        <a href="?{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}sort=price_dec"
-                           class="sort-link {% if request.GET.sort == 'price_dec' %}active{% endif %}">
-                            Дороже
-                        </a>
-                    </div>
-                </div>
-            </aside>
-        </div>
-    </div>
+        {% else %}
+            <div class="fw-catalog__empty">
+                <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="{% static 'icons/lucide.svg' %}#package"></use></svg>
+                {% if current_category %}
+                    <h3 class="fw-h3">В категории пока нет изделий</h3>
+                    <p>В этой категории пока нет изделий.</p>
+                    <a href="{{ catalog_url }}{% if current_sort == 'price_inc' or current_sort == 'price_dec' %}?sort={{ current_sort }}{% endif %}#catalog">Сбросить категорию</a>
+                {% else %}
+                    <h3 class="fw-h3">В мастерской пока нет изделий</h3>
+                    <p>В мастерской пока нет изделий для показа.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
 {% endblock %}

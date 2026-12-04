@@ -1,0 +1,17 @@
+{% load static %}
+<div data-theme-controls hidden>
+    <div class="fw-theme-toggle" role="group" aria-label="Цветовая тема">
+        <button class="fw-button fw-button--secondary fw-button--icon" type="button"
+                data-theme-option="light" aria-label="Светлая тема" aria-pressed="false">
+            <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <use href="{% static 'icons/lucide.svg' %}#sun"></use>
+            </svg>
+        </button>
+        <button class="fw-button fw-button--secondary fw-button--icon" type="button"
+                data-theme-option="dark" aria-label="Тёмная тема" aria-pressed="false">
+            <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <use href="{% static 'icons/lucide.svg' %}#moon"></use>
+            </svg>
+        </button>
+    </div>
+</div>

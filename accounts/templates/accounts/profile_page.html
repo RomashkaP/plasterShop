@@ -1,71 +1,64 @@
-{% extends "base.html" %}
+{% extends 'accounts/account_base.html' %}
 {% load static %}
 
-{% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/accounts.css' %}">
-{% endblock %}
+{% block title %}<title>Профиль — plotnikovashop.ru</title>{% endblock %}
+{% block account_heading %}Личный кабинет{% endblock %}
+{% block account_panel_class %}fw-account__panel--profile{% endblock %}
 
-{% block title %}
-    <title>Профиль — plotnikovashop.ru</title>
-{% endblock %}
+{% block account_content %}
+    {% static 'icons/lucide.svg' as sprite %}
+    <section class="fw-account__section" aria-labelledby="account-details">
+        <h2 class="fw-h3" id="account-details">Данные аккаунта</h2>
+        <dl class="fw-account__details">
+            <div><dt>Имя пользователя</dt><dd>{{ request.user.username }}</dd></div>
+            <div><dt>Имя</dt><dd>{{ request.user.first_name|default:'—' }}</dd></div>
+            <div><dt>Фамилия</dt><dd>{{ request.user.last_name|default:'—' }}</dd></div>
+            <div><dt>Электронная почта</dt><dd>{{ request.user.email|default:'—' }}</dd></div>
+        </dl>
+        <a class="fw-button fw-button--secondary" href="{% url 'change_username' %}">
+            <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <use href="{{ sprite }}#pencil"></use>
+            </svg>
+            Сменить имя пользователя
+        </a>
+    </section>
 
-{% block content %}
-    <div class="auth-container">
-        <div class="cat-block">
-            <img src="{% static 'img/cat3.jfif' %}" class="cat-img">
-            <p class="cat-text">
-                Пока что, пройдя регистрацию, вы сможете оставлять комментарии в блоге автора.
-                Но аккаунт на нашем сайте понадобится вам в ближайшем будущем, так как
-                мы планируем добавить корзину товаров и систему оплаты заказов прямо на сайте.
-            </p>
-        </div>
-
-        <!-- 🔐 Блок для администраторов -->
-        {% if request.user.is_staff %}
-            <div class="admin-panel-block">
-                <h3>Админ-панель</h3>
-                <p>
-                    <a href="{% url 'admin:index' %}">Перейти в панель администратора</a>
-                </p>
-            </div>
+    <section class="fw-account__section" aria-labelledby="account-sign-in">
+        <h2 class="fw-h3" id="account-sign-in">Способы входа</h2>
+        {% if not request.user.has_usable_password %}
+            <p class="fw-account__copy">Для входа в этот аккаунт используйте Яндекс ID.</p>
+        {% elif not request.user.is_staff and not request.user.is_superuser and request.user.email %}
+            <a class="fw-button fw-button--secondary" href="{% url 'password_reset' %}">Сменить пароль по ссылке из письма</a>
+        {% else %}
+            <p class="fw-account__copy">Для этого аккаунта смена пароля по почте недоступна.</p>
         {% endif %}
-        <!-- Конец блока для админов -->
-
-        <h1 class="auth-title">Профиль пользователя</h1>
-
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-
-        <div class="auth-form">
-            <p><strong>Имя пользователя:</strong> {{ request.user.username }}</p>
-            <p><strong>Имя:</strong> {{ request.user.first_name }}</p>
-            <p><strong>Фамилия:</strong> {{ request.user.last_name }}</p>
-            <p><strong>Email:</strong> {{ request.user.email }}</p>
-        </div>
-
-        <div class="divider"></div>
-
-        <div class="auth-links">
-            <p><a href="{% url 'change_username' %}">Сменить имя пользователя</a></p>
-        </div>
 
         {% if can_link_yandex %}
-            <form method="post" action="{% url 'link_yandex' %}" class="auth-form">
+            <form class="fw-account__form" method="post" action="{% url 'link_yandex' %}">
                 {% csrf_token %}
-                <label for="link-password">Подтвердите пароль для привязки Яндекс ID</label>
-                <input id="link-password" name="password" type="password" autocomplete="current-password" required>
-                <button type="submit">Привязать Яндекс ID</button>
+                <div class="fw-account__fields">
+                    <div class="fw-account__field">
+                        <label for="link-password">Подтвердите пароль для привязки Яндекс ID</label>
+                        <input id="link-password" name="password" type="password" autocomplete="current-password" required>
+                    </div>
+                </div>
+                <button class="fw-button" type="submit">Привязать Яндекс ID</button>
             </form>
         {% endif %}
+    </section>
 
-        <div class="divider"></div>
-
-        <form class="auth-links" method="post" action="{% url 'logout' %}">
+    <div class="fw-account__section fw-account__actions">
+        {% if request.user.is_staff %}
+            <a class="fw-button fw-button--secondary" href="{% url 'admin:index' %}">Панель администратора</a>
+        {% endif %}
+        <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
-            <p><button class="logout-link" type="submit">Выйти из аккаунта</button></p>
+            <button class="fw-button fw-button--secondary" type="submit">
+                <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <use href="{{ sprite }}#log-out"></use>
+                </svg>
+                Выйти из аккаунта
+            </button>
         </form>
     </div>
 {% endblock %}

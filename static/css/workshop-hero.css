@@ -1,0 +1,135 @@
+.fw-workshop-hero {
+    --workshop-art: url("../img/workshop/workshop-day.webp");
+    --workshop-shade: #292D1E;
+    --workshop-ink: #FFF6E7;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-content: start;
+    min-block-size: clamp(33rem, 116vw, 38rem);
+    box-sizing: border-box;
+    padding-block: var(--space-12) clamp(14rem, 49vw, 18rem);
+    background: linear-gradient(var(--workshop-shade) 64%, var(--color-bg));
+    color: var(--workshop-ink);
+    font-family: var(--font-body);
+}
+
+[data-theme="dark"] .fw-workshop-hero {
+    --workshop-art: url("../img/workshop/workshop-night.webp");
+    --workshop-shade: #121C19;
+}
+
+.fw-workshop-hero::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 0;
+    block-size: clamp(17rem, 62vw, 21rem);
+    background-image:
+        linear-gradient(to bottom, var(--workshop-shade), transparent 27%, transparent 70%, var(--color-bg)),
+        var(--workshop-art);
+    background-position: center, 83% top;
+    background-size: auto, max(47rem, 100%) auto;
+    background-repeat: no-repeat;
+}
+
+.fw-page:has(.fw-header--overlay [data-navigation-fallback][hidden]) .fw-workshop-hero {
+    padding-block-start: calc(var(--space-16) + var(--space-4));
+}
+
+.fw-workshop-hero__copy {
+    max-inline-size: 35rem;
+    text-align: center;
+}
+
+.fw-workshop-hero__caption {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-2);
+    color: inherit;
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.14em;
+}
+
+.fw-workshop-hero__caption::before,
+.fw-workshop-hero__caption::after {
+    content: "";
+    inline-size: clamp(1rem, 4vw, var(--space-6));
+    border-block-start: var(--border-width) solid currentColor;
+    opacity: 0.65;
+}
+
+.fw-workshop-hero .fw-hero-title {
+    margin: 0;
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+
+.fw-workshop-hero .fw-hero-title span {
+    display: block;
+}
+
+.fw-workshop-hero__subtitle {
+    margin: var(--space-2) 0 var(--space-4);
+    font-family: var(--font-heading);
+    font-size: clamp(var(--font-size-h5), 1.1rem + 0.8vw, 1.75rem);
+    font-style: italic;
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-heading);
+}
+
+.fw-workshop-hero__cta {
+    min-inline-size: min(15rem, 100%);
+    min-block-size: var(--space-12);
+    --color-primary: #525D37;
+    --color-border-control: #A9A181;
+    --color-focus: #F2D08A;
+}
+
+@media (min-width: 48rem) {
+    .fw-workshop-hero {
+        min-block-size: clamp(28rem, 36.2vw, 42rem);
+        padding-block: var(--space-6) var(--space-24);
+        background: var(--color-bg);
+    }
+
+    .fw-page:has(.fw-header--overlay [data-navigation-fallback][hidden]) .fw-workshop-hero {
+        padding-block-start: clamp(6.5rem, 7.25vw, 8.5rem);
+    }
+
+    .fw-workshop-hero > .fw-layout-container {
+        inline-size: 100%;
+    }
+
+    .fw-workshop-hero::before {
+        inset: 0;
+        block-size: auto;
+        background-image:
+            linear-gradient(to top, var(--color-bg) 2%, transparent 26%),
+            linear-gradient(to bottom, rgb(16 19 12 / 88%), rgb(16 19 12 / 82%) 7%, transparent 24%),
+            radial-gradient(ellipse 37% 65% at 28% 39%, rgb(17 21 13 / 80%) 22%, rgb(17 21 13 / 70%) 55%, transparent),
+            var(--workshop-art);
+        background-position: center, center, center, 60% top;
+        background-size: auto, auto, auto, max(64rem, 100%) auto;
+    }
+
+    .fw-workshop-hero__copy {
+        inline-size: 49%;
+    }
+
+    .fw-workshop-hero .fw-hero-title {
+        font-size: clamp(3.25rem, 4.9vw, 4.6rem);
+        line-height: 1;
+    }
+
+    .fw-workshop-hero__caption {
+        margin-block-end: var(--space-1);
+    }
+
+    .fw-workshop-hero__subtitle {
+        margin-block: var(--space-1) var(--space-4);
+    }
+}

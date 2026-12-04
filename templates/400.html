@@ -1,0 +1,24 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Некорректный запрос — Лавка Ирины Плотниковой</title>
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+    <link rel="stylesheet" href="{% static 'css/typography.css' %}">
+    <link rel="stylesheet" href="{% static 'css/components.css' %}">
+    <link rel="stylesheet" href="{% static 'css/error-pages.css' %}">
+    <script src="{% static 'js/theme.js' %}"></script>
+</head>
+<body class="fw-error-page">
+    <main class="fw-error" aria-labelledby="error-title">
+        <svg class="fw-error__icon" viewBox="0 0 24 24" aria-hidden="true"><use href="{% static 'icons/lucide.svg' %}#circle-alert"></use></svg>
+        <p class="fw-error__code">400</p>
+        <h1 class="fw-h1" id="error-title">Не удалось обработать запрос</h1>
+        <p class="fw-error__message">Проверьте введённые данные и попробуйте ещё раз.</p>
+        <a class="fw-button" href="/">На главную</a>
+    </main>
+</body>
+</html>

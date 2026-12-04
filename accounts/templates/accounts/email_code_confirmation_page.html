@@ -1,41 +1,20 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends 'accounts/account_base.html' %}
 
-{% block extra_css %}
-    <link rel="stylesheet" href="{% static 'css/accounts.css' %}">
-{% endblock %}
+{% block title %}<title>Подтверждение почты — plotnikovashop.ru</title>{% endblock %}
+{% block account_heading %}Подтверждение почты{% endblock %}
 
-{% block title %}
-    <title>Подтверждение почты — plotnikovashop.ru</title>
-{% endblock %}
-
-{% block content %}
-    <div class="auth-container">
-        <h1 class="auth-title">Подтверждение электронной почты</h1>
-
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-
-        <form method="post" class="auth-form">
+{% block account_content %}
+    <p class="fw-account__copy">Введите шестизначный код из письма.</p>
+    <form class="fw-account__form" method="post">
+        {% csrf_token %}
+        {% include 'accounts/components/fields.html' with form=form only %}
+        <button class="fw-button" type="submit">Подтвердить код</button>
+    </form>
+    <div class="fw-account__alternative">
+        <form method="post" action="{% url 'send_conf_code_again' %}">
             {% csrf_token %}
-            {{ form.as_p }}
-            <button type="submit">Подтвердить код</button>
+            <button class="fw-button fw-button--secondary fw-account__wide" type="submit">Отправить код повторно</button>
         </form>
-
-        <div class="divider"></div>
-
-        <form method="post" action="{% url 'send_conf_code_again' %}" class="auth-form">
-            {% csrf_token %}
-            <button type="submit">Отправить код повторно</button>
-        </form>
-
-        <div class="divider"></div>
-
-        <div class="auth-links">
-            <p><a href="{% url 'registration' %}">Вернуться к регистрации</a></p>
-        </div>
+        <a class="fw-button fw-button--text" href="{% url 'registration' %}">Вернуться к регистрации</a>
     </div>
 {% endblock %}

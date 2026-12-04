@@ -1,0 +1,20 @@
+{% load static %}
+<dialog class="fw-drawer" id="site-navigation" aria-labelledby="site-navigation-title">
+    <div class="fw-drawer__panel">
+        <div class="fw-drawer__heading">
+            <h2 class="fw-h4" id="site-navigation-title">Меню</h2>
+            <form method="dialog">
+                <button class="fw-button fw-button--text fw-button--icon" type="submit"
+                        aria-label="Закрыть меню" autofocus>
+                    <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <use href="{% static 'icons/lucide.svg' %}#x"></use>
+                    </svg>
+                </button>
+            </form>
+        </div>
+
+        <nav aria-label="Основная навигация">
+            {% include 'components/navigation_links.html' with show_account_links=True %}
+        </nav>
+    </div>
+</dialog>

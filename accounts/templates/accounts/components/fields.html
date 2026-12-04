@@ -1,0 +1,11 @@
+{% with errors=form.get_context.errors %}
+    {% if errors %}
+        <div class="fw-notice fw-notice--error" role="alert">{{ errors }}</div>
+    {% endif %}
+{% endwith %}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+<div class="fw-account__fields">
+    {% for field in form.visible_fields %}
+        <div class="fw-account__field">{{ field.as_field_group }}</div>
+    {% endfor %}
+</div>

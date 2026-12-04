@@ -1,0 +1,48 @@
+{% load static %}
+{% with first=photos|first %}
+    {% if first.image %}
+        <section class="fw-product-gallery" aria-label="Фотографии товара" data-product-gallery>
+            <a class="fw-product-gallery__main" href="{{ first.image.url }}" data-gallery-open>
+                <img src="{{ first.image.url }}" alt="{{ title }} — фото 1" data-gallery-main>
+                <span class="fw-product-gallery__caption">
+                    <svg class="fw-icon" aria-hidden="true"><use href="{% static 'icons/lucide.svg' %}#plus"></use></svg>
+                    Увеличить фото
+                </span>
+            </a>
+
+            {% if photos|length > 1 %}
+                <ul class="fw-product-gallery__thumbs">
+                    {% for photo in photos %}
+                        {% if photo.image %}
+                            <li>
+                                <a href="{{ photo.image.url }}" aria-label="Фото {{ forloop.counter }}"{% if forloop.first %} aria-current="true"{% endif %} data-gallery-photo data-photo-alt="{{ title }} — фото {{ forloop.counter }}">
+                                    <img src="{{ photo.image.url }}" alt="" loading="lazy">
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            <dialog class="fw-product-gallery__dialog" aria-labelledby="product-gallery-dialog-title" data-gallery-dialog>
+                <div class="fw-product-gallery__dialog-bar">
+                    <h2 class="fw-h4" id="product-gallery-dialog-title">Фотография товара</h2>
+                    <div class="fw-product-gallery__controls">
+                        <button type="button" class="fw-button fw-button--secondary" aria-pressed="false" data-gallery-zoom>Масштаб 2,5×</button>
+                        <button type="button" class="fw-button fw-button--secondary fw-button--icon" aria-label="Закрыть фотографию" data-gallery-close autofocus>
+                            <svg class="fw-icon" aria-hidden="true"><use href="{% static 'icons/lucide.svg' %}#x"></use></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="fw-product-gallery__viewport" data-gallery-viewport>
+                    <img alt="" data-gallery-preview>
+                </div>
+            </dialog>
+        </section>
+    {% else %}
+        <div class="fw-product-gallery__placeholder">
+            <svg class="fw-icon" aria-hidden="true"><use href="{% static 'icons/lucide.svg' %}#image"></use></svg>
+            <span>Нет фотографии</span>
+        </div>
+    {% endif %}
+{% endwith %}

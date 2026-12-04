@@ -1,0 +1,259 @@
+.fw-button,
+.fw-input,
+.fw-select {
+    box-sizing: border-box;
+    min-block-size: var(--size-control);
+    border: var(--border-width) solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    font-family: var(--font-body);
+    font-size: var(--font-size-control);
+    line-height: var(--line-height-compact);
+    transition: background-color var(--duration-fast), border-color var(--duration-fast), color var(--duration-fast);
+}
+
+.fw-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    font-weight: var(--font-weight-semibold);
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.fw-button:not(:disabled):hover {
+    background-color: var(--color-primary-hover);
+    color: var(--color-on-primary);
+}
+
+.fw-button:not(:disabled):active {
+    background-color: var(--color-primary-active);
+    color: var(--color-on-primary);
+}
+
+.fw-button--secondary {
+    background-color: var(--color-surface);
+    color: var(--color-text);
+}
+
+.fw-button--text {
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--color-text);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+}
+
+.fw-button:is(.fw-button--secondary, .fw-button--text):not(:disabled):hover {
+    background-color: var(--color-bg-secondary);
+    color: var(--color-text);
+}
+
+.fw-button:is(.fw-button--secondary, .fw-button--text):not(:disabled):active {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.fw-button--icon {
+    min-inline-size: var(--size-control);
+    padding-inline: var(--space-2);
+}
+
+.fw-icon {
+    display: inline-block;
+    flex: none;
+    inline-size: var(--size-icon-md);
+    block-size: var(--size-icon-md);
+    vertical-align: middle;
+}
+
+.fw-input,
+.fw-select {
+    inline-size: 100%;
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+}
+
+textarea.fw-input {
+    resize: vertical;
+}
+
+.fw-input::placeholder {
+    color: var(--color-text-muted);
+    opacity: 1;
+}
+
+.fw-input:not(:disabled):hover,
+.fw-select:not(:disabled):hover {
+    background-color: var(--color-bg);
+}
+
+.fw-input:not(:disabled):active,
+.fw-select:not(:disabled):active {
+    background-color: var(--color-bg-secondary);
+}
+
+.fw-label,
+.fw-help,
+.fw-field-error,
+.fw-notice {
+    font-family: var(--font-body);
+    line-height: var(--line-height-compact);
+    overflow-wrap: anywhere;
+}
+
+.fw-label {
+    display: block;
+    color: var(--color-text);
+    font-size: var(--font-size-control);
+    font-weight: var(--font-weight-semibold);
+}
+
+.fw-label--choice {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--size-control);
+    cursor: pointer;
+}
+
+.fw-choice {
+    flex: none;
+    inline-size: var(--size-choice);
+    block-size: var(--size-choice);
+    margin: 0;
+    accent-color: var(--color-choice);
+    cursor: pointer;
+}
+
+.fw-label--choice:has(.fw-choice:not(:disabled)):hover {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+}
+
+.fw-label--choice:has(.fw-choice:not(:disabled)):active {
+    background-color: var(--color-bg-secondary);
+}
+
+.fw-help,
+.fw-field-error {
+    font-size: var(--font-size-small);
+    color: var(--color-text-muted);
+}
+
+.fw-field-error {
+    color: var(--color-error);
+}
+
+:is(.fw-input, .fw-select)[aria-invalid="true"]:not(:disabled) {
+    border-color: var(--color-error);
+}
+
+.fw-choice[aria-invalid="true"]:not(:disabled) {
+    outline: var(--border-width) solid var(--color-error);
+    outline-offset: var(--focus-offset);
+}
+
+:is(.fw-button, .fw-input, .fw-select):disabled {
+    background-color: var(--color-disabled);
+    color: var(--color-on-disabled);
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+.fw-input:disabled::placeholder {
+    color: var(--color-on-disabled);
+}
+
+.fw-choice:disabled,
+.fw-label--choice:has(.fw-choice:disabled) {
+    cursor: not-allowed;
+}
+
+.fw-label--choice:has(.fw-choice:disabled) {
+    color: var(--color-text-muted);
+}
+
+:is(.fw-button, .fw-input, .fw-select, .fw-choice):focus-visible,
+.fw-choice[aria-invalid="true"]:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--focus-offset);
+}
+
+@media (forced-colors: active) {
+    :is(.fw-button, .fw-input, .fw-select, .fw-choice):focus-visible,
+    .fw-choice[aria-invalid="true"]:focus-visible {
+        outline-color: Highlight;
+    }
+}
+
+.fw-notice {
+    padding: var(--space-3) var(--space-4);
+    border-inline-start: var(--focus-width) solid currentColor;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-info-surface);
+    color: var(--color-info);
+    font-size: var(--font-size-body);
+}
+
+.fw-notice--success {
+    background-color: var(--color-success-surface);
+    color: var(--color-success);
+}
+
+.fw-notice--warning {
+    background-color: var(--color-warning-surface);
+    color: var(--color-warning);
+}
+
+.fw-notice--error {
+    background-color: var(--color-error-surface);
+    color: var(--color-error);
+}
+
+.fw-surface {
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+}
+
+.fw-divider {
+    margin: 0;
+    border: 0;
+    border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.fw-image-placeholder {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--layout-section-gap);
+    padding: var(--space-3);
+    border-radius: var(--radius-image);
+    background-color: var(--color-bg-secondary);
+    color: var(--color-text-muted);
+    font-family: var(--font-body);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-compact);
+    text-align: center;
+}
+
+.fw-visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}

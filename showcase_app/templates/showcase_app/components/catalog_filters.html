@@ -1,0 +1,34 @@
+<div class="fw-catalog__filters">
+    <nav aria-label="Категории изделий">
+        <ul class="fw-catalog__options">
+            <li>
+                <a href="{{ catalog_url }}{% if current_sort == 'price_inc' or current_sort == 'price_dec' %}?sort={{ current_sort }}{% endif %}#catalog"
+                   {% if not current_category %}aria-current="true"{% endif %}>Все товары</a>
+            </li>
+            {% for category in categories %}
+                <li>
+                    <a href="{{ catalog_url }}?category={{ category.pk }}{% if current_sort == 'price_inc' or current_sort == 'price_dec' %}&amp;sort={{ current_sort }}{% endif %}#catalog"
+                       {% if current_category == category.pk|stringformat:"s" %}aria-current="true"{% endif %}>{{ category.title }}</a>
+                </li>
+            {% endfor %}
+        </ul>
+    </nav>
+
+    <nav class="fw-catalog__sort" aria-labelledby="catalog-sort-label">
+        <span id="catalog-sort-label">Сортировка</span>
+        <ul class="fw-catalog__options">
+            <li>
+                <a href="{{ catalog_url }}{% if current_category %}?category={{ current_category|urlencode:'' }}{% endif %}#catalog"
+                   {% if current_sort != 'price_inc' and current_sort != 'price_dec' %}aria-current="true"{% endif %}>По умолчанию</a>
+            </li>
+            <li>
+                <a href="{{ catalog_url }}?{% if current_category %}category={{ current_category|urlencode:'' }}&amp;{% endif %}sort=price_inc#catalog"
+                   {% if current_sort == 'price_inc' %}aria-current="true"{% endif %}>Дешевле</a>
+            </li>
+            <li>
+                <a href="{{ catalog_url }}?{% if current_category %}category={{ current_category|urlencode:'' }}&amp;{% endif %}sort=price_dec#catalog"
+                   {% if current_sort == 'price_dec' %}aria-current="true"{% endif %}>Дороже</a>
+            </li>
+        </ul>
+    </nav>
+</div>

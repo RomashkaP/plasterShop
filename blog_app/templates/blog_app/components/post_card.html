@@ -1,0 +1,26 @@
+{% load static %}
+{% static 'icons/lucide.svg' as sprite %}
+<article class="fw-blog-card">
+    {% if post.image %}
+        <img class="fw-blog-card__media" src="{{ post.image.url }}" alt="" loading="lazy" decoding="async">
+    {% else %}
+        <div class="fw-blog-card__media fw-image-placeholder" aria-hidden="true">
+            <svg class="fw-icon" viewBox="0 0 24 24" focusable="false">
+                <use href="{{ sprite }}#image"></use>
+            </svg>
+        </div>
+    {% endif %}
+
+    <div class="fw-blog-card__body">
+        {% include 'blog_app/components/post_meta.html' with post=post comments_count=post.comments_count only %}
+        <h2 class="fw-h3" id="post-title-{{ post.pk }}">{{ post.title }}</h2>
+        <p class="fw-blog-card__excerpt">{{ post.text|truncatechars:180|force_escape }}</p>
+        <a class="fw-button fw-blog-card__read" href="{% url 'post_detail' post.pk %}"
+           aria-labelledby="post-read-{{ post.pk }} post-title-{{ post.pk }}">
+            <span id="post-read-{{ post.pk }}">Читать статью</span>
+            <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <use href="{{ sprite }}#arrow-right"></use>
+            </svg>
+        </a>
+    </div>
+</article>

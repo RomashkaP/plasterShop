@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 {% load static %}
 
+{% block legacy_assets %}{% endblock %}
+{% block main_class %}fw-blog{% endblock %}
+
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'css/blog.css' %}">
 {% endblock %}
@@ -10,67 +13,30 @@
 {% endblock %}
 
 {% block content %}
-    <div class="container">
-        <div class="posts-wrapper">
-            {% if posts %}
-                {% for post in posts %}
-                    <a href="{% url 'post_detail' post.id %}" class="post-card-link">
-                        <article class="post-card">
-                            <!-- Заголовок -->
-                            <h3 class="post-title">{{ post.title }}</h3>
-
-                            <!-- Изображение -->
-                            {% if post.image %}
-                                <div class="post-image-wrapper">
-                                    <img src="{{ post.image.url }}" alt="{{ post.title }}" class="post-image">
-                                </div>
-                            {% endif %}
-
-                            <!-- Текст превью -->
-                            <div class="post-content">
-                                <p class="post-text">{{ post.text|truncatechars_html:300|safe }}</p>
-                            </div>
-
-                            <!-- Информация о публикации -->
-                            <div class="post-meta">
-                                <span class="post-date">
-                                    {{ post.time_in|date:'d.m.Y' }} | {{ post.time_in|date:'H:i' }}
-                                </span>
-                                <span class="post-stats">
-                                    <i class="fas fa-eye"></i> {{ post.views }}
-                                    <i class="fas fa-comment ms-2"></i> {{ post.comments_count }}
-                                </span>
-                            </div>
-                        </article>
-                    </a>
-                    <hr class="post-separator">
-                {% endfor %}
-            {% else %}
-                <p class="no-posts">Пока нет записей в блоге.</p>
-            {% endif %}
+    <section class="fw-blog-banner" aria-labelledby="blog-title">
+        <div class="fw-layout-container">
+            <h1 class="fw-hero-title" id="blog-title">Блог автора</h1>
+            <p>Истории, вдохновение и творчество</p>
         </div>
+    </section>
+
+    <div class="fw-blog-list fw-layout-container">
+        {% if posts %}
+            <div class="fw-blog-grid">
+                {% for post in posts %}
+                    {% include 'blog_app/components/post_card.html' with post=post only %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="fw-blog-empty" role="status">
+                <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="{% static 'icons/lucide.svg' %}#book-open"></use></svg>
+                <h2 class="fw-h3">Пока нет публикаций</h2>
+                <p>Новые истории появятся здесь позже.</p>
+            </div>
+        {% endif %}
 
         {% if is_paginated %}
-            <div class="pagination-container">
-                <ul class="pagination">
-                    <!-- Ссылка на первую страницу -->
-                    {% if page_obj.has_previous %}
-                        <li><a href="?page=1">&laquo; Первая</a></li>
-                        <li><a href="?page={{ page_obj.previous_page_number }}">Назад</a></li>
-                    {% endif %}
-
-                    <!-- Текущая страница и соседи (опционально) -->
-                    <li class="current">
-                        Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}
-                    </li>
-
-                    <!-- Ссылка на следующую -->
-                    {% if page_obj.has_next %}
-                        <li><a href="?page={{ page_obj.next_page_number }}">Вперёд</a></li>
-                        <li><a href="?page={{ page_obj.paginator.num_pages }}">Последняя &raquo;</a></li>
-                    {% endif %}
-                </ul>
-            </div>
+            {% include 'blog_app/components/pagination.html' with page_obj=page_obj only %}
         {% endif %}
     </div>
 {% endblock %}

@@ -3,29 +3,34 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
     {% load static %}
+    <script src="{% static 'js/theme.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+    <link rel="stylesheet" href="{% static 'css/typography.css' %}">
+    <link rel="stylesheet" href="{% static 'css/components.css' %}">
+    <link rel="stylesheet" href="{% static 'css/theme-toggle.css' %}">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/header.css' %}">
+    <link rel="stylesheet" href="{% static 'css/navigation.css' %}">
     <link rel="stylesheet" href="{% static 'css/footer.css' %}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    {% block legacy_assets %}
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    {% endblock %}
     {% block extra_css %}{% endblock %}
     {% block title %}
         <title>Мой сайт</title>
     {% endblock %}
+    <script src="{% static 'js/navigation.js' %}" defer></script>
 </head>
-<body>
-    <!-- Шапка сайта -->
-    {% include 'header.html' %}
+<body class="fw-page">
+    <a class="fw-skip-link" href="#main-content">Перейти к основному содержимому</a>
+    {% block header %}{% include 'header.html' %}{% endblock %}
 
-    <!-- Основное содержимое страницы -->
-    <main>
-        {% block content %}
-        <!-- Сюда будет подставляться контент из других шаблонов -->
-        {% endblock %}
+    <main class="fw-main {% block main_class %}fw-main--legacy{% endblock %}" id="main-content" tabindex="-1">
+        {% block content %}{% endblock %}
     </main>
 
-    <!-- Подвал сайта -->
     {% include 'footer.html' %}
 
     {% block extra_js %}{% endblock %}

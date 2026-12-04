@@ -1,0 +1,49 @@
+{% load static %}
+{% static 'icons/lucide.svg' as sprite %}
+{% with route=request.resolver_match.url_name %}
+<ul class="fw-navigation-links" role="list">
+    <li>
+        <a href="{% url 'showcase_list' %}"{% if route == 'showcase_list' %} aria-current="page"{% elif route == 'product_detail' %} aria-current="location"{% endif %}>
+            <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <use href="{{ sprite }}#layout-grid"></use>
+            </svg>
+            Каталог изделий
+        </a>
+    </li>
+    <li>
+        <a href="{% url 'post_list' %}"{% if route == 'post_list' %} aria-current="page"{% elif route == 'post_detail' %} aria-current="location"{% endif %}>
+            <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <use href="{{ sprite }}#book-open"></use>
+            </svg>
+            Блог автора
+        </a>
+    </li>
+    {% if show_account_links and user.is_authenticated %}
+        <li>
+            <a href="{% url 'profile_page' %}"{% if route == 'profile_page' %} aria-current="page"{% elif route == 'change_username' %} aria-current="location"{% endif %}>
+                <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <use href="{{ sprite }}#user-round"></use>
+                </svg>
+                Мой профиль
+            </a>
+        </li>
+    {% elif show_account_links %}
+        <li>
+            <a href="{% url 'login' %}"{% if route == 'login' %} aria-current="page"{% endif %}>
+                <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <use href="{{ sprite }}#user-round"></use>
+                </svg>
+                Вход
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'registration' %}"{% if route == 'registration' %} aria-current="page"{% elif route == 'email_code_confirmation' %} aria-current="location"{% endif %}>
+                <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <use href="{{ sprite }}#plus"></use>
+                </svg>
+                Регистрация
+            </a>
+        </li>
+    {% endif %}
+</ul>
+{% endwith %}

@@ -1,0 +1,42 @@
+.fw-error-page {
+    box-sizing: border-box;
+    display: grid;
+    min-block-size: 100vh;
+    min-block-size: 100svh;
+    place-items: center;
+    margin: 0;
+    padding: var(--space-4);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    text-align: center;
+}
+
+.fw-error {
+    box-sizing: border-box;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    inline-size: min(100%, 34rem);
+    padding: clamp(var(--space-5), 6vw, var(--space-10));
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-image);
+    background: var(--color-surface);
+}
+
+.fw-error > * { margin: 0; }
+.fw-error__icon { inline-size: var(--size-icon-xl); block-size: var(--size-icon-xl); color: var(--color-primary); }
+.fw-error__code { color: var(--color-text-muted); font-size: var(--font-size-small); font-weight: var(--font-weight-semibold); letter-spacing: .12em; }
+.fw-error h1 { max-inline-size: 100%; font-size: var(--font-size-h2); overflow-wrap: anywhere; }
+.fw-error__message { max-inline-size: 28rem; color: var(--color-text-muted); }
+.fw-error .fw-button { margin-block-start: var(--space-2); }
+.fw-error a:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
+
+@media (max-width: 22rem) {
+    .fw-error-page { padding: var(--space-3); }
+}
+
+@media (forced-colors: active) {
+    .fw-error { border-color: CanvasText; }
+    .fw-error__icon { color: CanvasText; }
+}

@@ -1,33 +1,44 @@
-<!-- plaster_shop/templates/header.html -->
 {% load static %}
-<header class="site-header">
-    <div class="container">
-        <div class="header-grid">
-            <!-- Левая часть: логотип -->
-            <div class="header-left">
-                <a href="{% url 'showcase_list' %}" class="logo-link">
-                    LOGO
-                </a>
-            </div>
+{% with route=request.resolver_match.url_name %}
+<header class="fw-header{% if header_overlay %} fw-header--overlay{% endif %}">
+    <div class="fw-header__bar fw-layout-container">
+        <div class="fw-header__controls">
+            <button class="fw-button fw-button--text fw-button--icon" type="button"
+                    data-drawer-open hidden aria-controls="site-navigation" aria-expanded="false"
+                    aria-haspopup="dialog" aria-label="Открыть меню">
+                <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <use href="{% static 'icons/lucide.svg' %}#menu"></use>
+                </svg>
+            </button>
+            {% include 'components/theme_toggle.html' %}
+        </div>
 
-            <!-- Правая часть: меню -->
-            <nav class="header-right">
-                <ul class="nav-list">
-                    <li><a href="{% url 'showcase_list' %}" class="nav-link">Витрина</a></li>
-                    <li><a href="{% url 'post_list' %}" class="nav-link">Блог автора</a></li>
-                    <li class="nav-item">
-                        {% if user.is_authenticated %}
-                            <a href="{% url 'profile_page' %}" class="avatar-badge" title="Мой профиль">
-                                {{ user.username|first|upper }}
-                            </a>
-                        {% else %}
-                            <a href="{% url 'registration' %}" class="nav-link">
-                                Вход/Регистрация
-                            </a>
-                        {% endif %}
-                    </li>
-                </ul>
-            </nav>
+        {% include 'components/brand.html' %}
+
+        <div class="fw-header__actions">
+            <a class="fw-button fw-header__blog" href="{% url 'post_list' %}"
+               {% if route == 'post_list' %}aria-current="page"{% elif route == 'post_detail' %}aria-current="location"{% endif %}>
+                <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <use href="{% static 'icons/lucide.svg' %}#book-open"></use>
+                </svg>
+                <span>Блог<span class="fw-header__blog-suffix"> автора</span></span>
+            </a>
+            <a class="fw-button fw-button--text fw-button--icon"
+               {% if user.is_authenticated %}
+                   href="{% url 'profile_page' %}" aria-label="Мой профиль"
+               {% else %}
+                   href="{% url 'login' %}" aria-label="Войти"
+               {% endif %}>
+                <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <use href="{% static 'icons/lucide.svg' %}#user-round"></use>
+                </svg>
+            </a>
         </div>
     </div>
+
+    <nav class="fw-header__fallback fw-layout-container" aria-label="Основная навигация" data-navigation-fallback>
+        {% include 'components/navigation_links.html' with show_account_links=True %}
+    </nav>
 </header>
+{% endwith %}
+{% include 'components/navigation_drawer.html' %}

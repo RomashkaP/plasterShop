@@ -1,0 +1,28 @@
+.fw-theme-toggle {
+    display: inline-flex;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border: var(--border-width) solid var(--color-border-control);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg-secondary);
+}
+
+.fw-theme-toggle .fw-button {
+    position: relative;
+    padding-block: var(--space-1);
+    border-color: transparent;
+}
+
+.fw-theme-toggle .fw-button[aria-pressed="true"]:enabled {
+    border-color: var(--color-border-control);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.fw-theme-toggle .fw-button[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset-block-end: var(--space-1);
+    inset-inline: 35%;
+    border-block-end: var(--focus-width) solid currentColor;
+}

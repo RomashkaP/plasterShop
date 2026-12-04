@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block legacy_assets %}{% endblock %}
+{% block main_class %}fw-account{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/accounts.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="fw-account__panel fw-surface {% block account_panel_class %}{% endblock %}">
+        <h1 class="fw-h1">{% block account_heading %}{% endblock %}</h1>
+        {% include 'accounts/components/messages.html' %}
+        {% block account_content %}{% endblock %}
+    </div>
+{% endblock %}

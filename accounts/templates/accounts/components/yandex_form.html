@@ -1,0 +1,8 @@
+{% load static %}
+<form method="post" action="{% url 'social:begin' 'yandex-oauth2' %}">
+    {% csrf_token %}
+    <button class="fw-button fw-button--secondary fw-account__wide" type="submit">
+        <img class="fw-icon" src="{% static 'img/yandex.webp' %}" alt="">
+        {{ button_text }}
+    </button>
+</form>
