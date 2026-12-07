@@ -1,0 +1,2 @@
+<img class="fw-blog-card__media" src="{{ post.cover_url }}" alt=""{% if position > 3 %} loading="lazy"{% endif %} decoding="async"
+     style="object-position: {{ post.cover_focus_x|stringformat:'d' }}% {{ post.cover_focus_y|stringformat:'d' }}%">

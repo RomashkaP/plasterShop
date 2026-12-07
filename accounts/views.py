@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError, transaction
 from django.shortcuts import redirect, render
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
@@ -101,9 +102,17 @@ def change_username(request):
             new_username = form.cleaned_data['username']
             user = request.user
             user.username = new_username
-            user.save(update_fields=['username'])
-            messages.success(request, 'Имя пользователя успешно изменено.')
-            return redirect('profile_page')
+            try:
+                with transaction.atomic():
+                    user.save(update_fields=['username'])
+            except IntegrityError as exc:
+                if exc.__cause__.diag.constraint_name != 'auth_user_username_key':
+                    raise
+                user.refresh_from_db(fields=['username'])
+                form.add_error('username', 'Пользователь с таким именем уже зарегистрирован.')
+            else:
+                messages.success(request, 'Имя пользователя успешно изменено.')
+                return redirect('profile_page')
     else:
         form = ChangeUsernameForm()
     return render(request, 'accounts/change_username_page.html', {'form': form})

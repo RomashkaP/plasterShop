@@ -24,7 +24,7 @@
         {% if posts %}
             <div class="fw-blog-grid">
                 {% for post in posts %}
-                    {% include 'blog_app/components/post_card.html' with post=post only %}
+                    {% include 'blog_app/components/post_card.html' with post=post position=forloop.counter only %}
                 {% endfor %}
             </div>
         {% else %}

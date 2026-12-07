@@ -1,11 +1,12 @@
-from django.urls import path, include
-from .views import *
+from django.urls import path
+
+from .views import PostDetailView, PostListView, blog_image, create_comment_view
+
 
 urlpatterns = [
-    # Страница с постами
     path('post_list/', PostListView.as_view(), name='post_list'),
-    # Отдельный пост
     path('post_list/<int:pk>/', PostDetailView.as_view(), name='post_detail'),
-    # Создание комментария
     path('post_list/<int:pk>/comment/', create_comment_view, name='comment_create'),
+    path('post_list/<int:pk>/cover/', blog_image, name='blog_cover'),
+    path('post_list/<int:pk>/images/<int:block_pk>/', blog_image, name='blog_block_image'),
 ]

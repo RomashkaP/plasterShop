@@ -10,11 +10,39 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .email import send_account_email
+from .forms import ChangeUsernameForm
 from .models import RegistrationEvent
 from .views import change_username
 
 
 class AccountProfileTests(TestCase):
+    def test_username_conflict_between_validation_and_save(self):
+        user = User.objects.create_user('buyer')
+        other = User.objects.create_user('other')
+        self.client.force_login(user)
+        validate = ChangeUsernameForm.clean_username
+
+        def concurrent_claim(form):
+            name = validate(form)
+            User.objects.filter(pk=other.pk).update(username=name)
+            return name
+
+        with patch.object(ChangeUsernameForm, 'clean_username', concurrent_claim):
+            response = self.client.post(reverse('change_username'), {'username': 'new-name'})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('username', response.context['form'].errors)
+        user.refresh_from_db()
+        self.assertEqual(user.username, 'buyer')
+
+    def test_change_username_targets_session_user(self):
+        user = User.objects.create_user('buyer')
+        other = User.objects.create_user('other')
+        self.client.force_login(user)
+        response = self.client.post(reverse('change_username'), {'username': 'chosen', 'user_id': other.pk})
+        self.assertRedirects(response, reverse('profile_page'))
+        self.assertTrue(User.objects.filter(pk=user.pk, username='chosen').exists())
+        self.assertTrue(User.objects.filter(pk=other.pk, username='other').exists())
+
     def test_username_update_preserves_new_password_and_access_flags(self):
         user = User.objects.create_superuser('old', 'old@example.test', 'old-fixture-password')
         request = RequestFactory().post(reverse('change_username'), {'username': 'new'})

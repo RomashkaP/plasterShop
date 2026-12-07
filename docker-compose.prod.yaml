@@ -80,6 +80,7 @@ services:
       DB_USER: "${PROD_DJANGO_DB_USER:?Set PROD_DJANGO_DB_USER}"
       DB_PASSWORD: "${PROD_DJANGO_DB_PASSWORD:?Set PROD_DJANGO_DB_PASSWORD}"
       MEDIA_ROOT: /app/media
+      BLOG_PRIVATE_MEDIA_ROOT: /var/lib/plaster-shop/blog-private
       GUNICORN_WORKERS: "${PROD_GUNICORN_WORKERS:-2}"
       EMAIL_BACKEND: "${PROD_EMAIL_BACKEND:-django.core.mail.backends.smtp.EmailBackend}"
       EMAIL_HOST: "${PROD_EMAIL_HOST:-}"
@@ -105,6 +106,7 @@ services:
     ports:
       - "127.0.0.1:${PROD_WEB_PORT:-8000}:8000"
     volumes:
+      - blog_private:/var/lib/plaster-shop/blog-private
       - type: bind
         source: "${PROD_MEDIA_DIR:?Set PROD_MEDIA_DIR}"
         target: /app/media
@@ -131,3 +133,4 @@ services:
 
 volumes:
   postgres_data:
+  blog_private:

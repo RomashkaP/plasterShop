@@ -1,0 +1,32 @@
+{% load blog_format %}
+{% if block.kind == 'heading' %}
+    <h2 class="fw-h2 fw-blog-article__subheading">{{ block.text }}</h2>
+{% elif block.kind == 'text' %}
+    <div class="fw-blog-prose">
+        {% if block.plain_text %}
+            {{ block.text|force_escape|linebreaks }}
+        {% else %}
+            {% for paragraph in block.text|paragraphs %}
+                <p class="fw-blog-formatted-text">{% include 'blog_app/components/emphasis.html' with text=paragraph only %}</p>
+            {% endfor %}
+        {% endif %}
+    </div>
+{% elif block.kind == 'image' and block.image %}
+    <figure class="fw-blog-article__figure">
+        <img class="fw-blog-article__image" src="{{ block.image.url }}" alt="{% if not block.decorative %}{{ block.alt_text }}{% endif %}"
+             {% if position > 2 %}loading="lazy" {% endif %}decoding="async">
+        {% if block.caption %}
+            <figcaption class="fw-text-small">{{ block.caption }}</figcaption>
+        {% endif %}
+    </figure>
+{% elif block.kind == 'bullets' or block.kind == 'numbers' %}
+    {% if block.kind == 'numbers' %}
+        <ol class="fw-blog-prose fw-blog-article__list">
+    {% else %}
+        <ul class="fw-blog-prose fw-blog-article__list">
+    {% endif %}
+    {% for line in block.text|list_lines %}
+        <li>{% include 'blog_app/components/emphasis.html' with text=line only %}</li>
+    {% endfor %}
+    {% if block.kind == 'numbers' %}</ol>{% else %}</ul>{% endif %}
+{% endif %}

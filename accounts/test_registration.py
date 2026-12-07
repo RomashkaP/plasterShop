@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth.hashers import check_password
 from django.contrib.auth.models import User
+from django.core import mail
 from django.db import IntegrityError, close_old_connections, connections
 from django.test import Client, RequestFactory, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
@@ -27,6 +28,29 @@ def session_request(pk=None):
     request = RequestFactory().post('/')
     request.session = {SESSION_KEY: str(pk)} if pk else {}
     return request
+
+
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+                   PRODUCTION_EMAIL=False, DEFAULT_FROM_EMAIL='shop@example.test')
+class RegistrationEmailTests(TestCase):
+    def test_issue_and_resend_multipart_codes(self):
+        with patch('accounts.registration.secrets.randbelow', side_effect=[51, 52]):
+            self.client.post(reverse('registration'), form_data())
+            pending = PendingRegistration.objects.get()
+            self.assertAlmostEqual((pending.expires_at - timezone.now()).total_seconds(), 600, delta=5)
+            RegistrationEvent.objects.filter(kind='send').update(created_at=timezone.now() - timedelta(minutes=2))
+            self.client.post(reverse('send_conf_code_again'))
+        self.assertEqual(len(mail.outbox), 2)
+        for message, code in zip(mail.outbox, ('000051', '000052'), strict=True):
+            self.assertEqual(message.to, [pending.email])
+            self.assertIn(code, message.body)
+            html, = message.alternatives
+            self.assertEqual(html.mimetype, 'text/html')
+            self.assertIn(code, html.content)
+            for part in (message.body, html.content):
+                self.assertIn('Код действует 10 минут', part)
+        self.client.post(reverse('email_code_confirmation'), {'code': '000052'})
+        self.assertIn('_auth_user_id', self.client.session)
 
 
 class RegistrationTests(TestCase):
@@ -55,6 +79,8 @@ class RegistrationTests(TestCase):
         self.assertNotEqual(pending.code_digest, '000007')
         self.assertEqual(len(pending.code_digest), 64)
         self.assertIn('000007', self.mail.call_args.kwargs['html_message'])
+        self.assertIn('000007', self.mail.call_args.kwargs['message'])
+        self.assertIn('10 минут', self.mail.call_args.kwargs['message'])
         self.verify('000007')
         user = User.objects.get()
         self.assertEqual(user.password, pending.password_hash)

@@ -196,10 +196,54 @@
 
 .fw-blog-article__image {
     display: block;
-    max-inline-size: 100%;
+    inline-size: auto;
     block-size: auto;
-    margin: 0 auto var(--space-6);
+    max-inline-size: min(100%, 600px);
+    max-block-size: 450px;
+    margin-inline: auto;
     border-radius: var(--radius-image);
+}
+
+.fw-blog-article__figure {
+    margin: 0 auto var(--space-6);
+    max-inline-size: var(--container-article);
+}
+
+.fw-blog-article__figure figcaption {
+    margin-block-start: var(--space-2);
+    text-align: center;
+}
+
+.fw-blog-article__blocks {
+    display: grid;
+    gap: var(--space-6);
+    overflow-wrap: anywhere;
+}
+
+.fw-blog-article__blocks > * {
+    min-inline-size: 0;
+    margin: 0;
+}
+
+.fw-blog-article__list {
+    padding-inline-start: var(--space-6);
+}
+
+.fw-blog-formatted-text {
+    white-space: pre-line;
+}
+
+.fw-blog-preview {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-image);
+    background-color: var(--color-bg-secondary);
+}
+
+.fw-blog-preview__cover {
+    max-inline-size: 18rem;
 }
 
 .fw-blog-article .fw-blog-prose {

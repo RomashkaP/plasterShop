@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.db.models import Prefetch
 from django.views.generic import ListView, DetailView
 from .models import *
 
@@ -10,13 +10,20 @@ class ShowcaseView(ListView):
 
     # Переопределение метода get_queryset()
     def get_queryset(self):
-        queryset =  Product.objects.prefetch_related('images')
+        queryset = Product.objects.prefetch_related(Prefetch(
+            'images', queryset=ProductImage.objects.order_by('pk')[:1], to_attr='card_images',
+        ))
 
         # Фильтрация по категории
-        category_id = self.request.GET.get('category')
-        if category_id:
-            if Category.objects.filter(id=category_id).exists():
-                queryset = queryset.filter(categories__id=category_id)
+        self.current_category = None
+        try:
+            category_id = int(self.request.GET.get('category', ''))
+        except ValueError:
+            category_id = None
+        if category_id is not None and 0 < category_id <= 2**63 - 1:
+            if Category.objects.filter(pk=category_id).exists():
+                self.current_category = str(category_id)
+                queryset = queryset.filter(categories__pk=category_id)
 
         # Сортировка по цене
         sort = self.request.GET.get('sort')
@@ -35,7 +42,7 @@ class ShowcaseView(ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['categories'] = Category.objects.all() # Получение всех категорий
-        context['current_category'] = self.request.GET.get('category') # Получение текущей категории
+        context['current_category'] = self.current_category
         context['current_sort'] = self.request.GET.get('sort') # Получение текущего типа сортировки
         return context
 

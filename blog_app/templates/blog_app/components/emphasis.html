@@ -1,0 +1,1 @@
+{% load blog_format %}{% for style, value in text|emphasis_parts %}{% if style == 'strong' %}<strong>{{ value }}</strong>{% elif style == 'em' %}<em>{{ value }}</em>{% else %}{{ value }}{% endif %}{% endfor %}

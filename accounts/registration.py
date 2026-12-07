@@ -104,7 +104,7 @@ def issue_code(request, data=None):
     try:
         send_account_email(
             subject='Подтверждение почты - Лавка Ирины Плотниковой',
-            message=f'Ваш код подтверждения: {code}\nДействителен 10 минут.',
+            message=render_to_string('accounts/verification_code.txt', {'code': code}),
             recipient=pending.email,
             html_message=render_to_string('accounts/verification_code.html', {'code': code}),
         )

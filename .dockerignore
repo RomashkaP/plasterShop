@@ -8,6 +8,7 @@ __pycache__
 .DS_Store
 db.sqlite3*
 media
+blog-private
 staticfiles
 prod-test-media
 db-security-test-media

@@ -17,7 +17,7 @@
         <svg class="fw-error__icon" viewBox="0 0 24 24" aria-hidden="true"><use href="{% static 'icons/lucide.svg' %}#circle-alert"></use></svg>
         <p class="fw-error__code">403</p>
         <h1 class="fw-h1" id="error-title">Доступ запрещён</h1>
-        <p class="fw-error__message">У вас нет доступа к этой странице.</p>
+        <p class="fw-error__message">{% if csrf_failure %}Обновите страницу с формой и повторите действие.{% else %}У вас нет доступа к этой странице.{% endif %}</p>
         <a class="fw-button" href="/">На главную</a>
     </main>
 </body>

@@ -8,6 +8,7 @@ venv/
 
 # Runtime data
 /media/
+/blog-private/
 /staticfiles/
 /prod-test-media/
 /db-security-test-media/

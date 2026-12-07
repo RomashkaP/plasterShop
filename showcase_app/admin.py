@@ -1,6 +1,6 @@
 from django.contrib import admin
 from .models import *
-from django.utils.safestring import mark_safe
+from django.utils.html import format_html
 
 admin.site.register(ProductImage)
 admin.site.register(ProductCharacteristics)
@@ -41,10 +41,9 @@ class ProductAdmin(admin.ModelAdmin):
     def get_first_image_preview(self, obj):
         first_img = obj.get_first_image()
         if first_img:
-            return mark_safe(f'<img src="{first_img}" style="height: 100px; object-fit: cover;">')
+            return format_html('<img src="{}" style="height: 100px; object-fit: cover;">', first_img)
         return 'Нет изображений'
     get_first_image_preview.short_description = 'Изображение'
-    get_first_image_preview.allow_tags = True
 
 admin.site.unregister(ProductImage)
 admin.site.unregister(ProductCharacteristics)

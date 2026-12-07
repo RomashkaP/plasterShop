@@ -1,7 +1,7 @@
 {% load static %}
 <article class="fw-product-card">
     <div class="fw-product-card__media">
-        {% with photo=product.images.all|first %}
+        {% with photo=product.card_images|first %}
             {% if photo.image %}
                 <img src="{{ photo.image.url }}" alt="{{ product.title }}"{% if position > 4 %} loading="lazy"{% endif %}>
             {% else %}

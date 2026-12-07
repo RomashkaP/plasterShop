@@ -26,6 +26,7 @@ load_dotenv(BASE_DIR / '.env')
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.getenv('MEDIA_ROOT', os.path.join(BASE_DIR, 'media'))
+BLOG_PRIVATE_MEDIA_ROOT = os.getenv('BLOG_PRIVATE_MEDIA_ROOT') or BASE_DIR / 'blog-private'
 
 
 
@@ -137,6 +138,7 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'plaster_shop.urls'
+CSRF_FAILURE_VIEW = 'plaster_shop.views.csrf_failure'
 
 TEMPLATES = [
     {

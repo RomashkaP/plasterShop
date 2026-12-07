@@ -26,15 +26,18 @@ services:
              python manage.py runserver 0.0.0.0:8000"
     volumes:
       - .:/app
+      - blog_private:/var/lib/plaster-shop/blog-private
     ports:
       - "8000:8000"
     env_file:
       - .env
     environment:
       DB_HOST: db
+      BLOG_PRIVATE_MEDIA_ROOT: /var/lib/plaster-shop/blog-private
     depends_on:
       db:
         condition: service_healthy
 
 volumes:
   postgres_data:
+  blog_private:

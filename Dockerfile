@@ -26,6 +26,7 @@ COPY . /app/
 RUN groupadd --gid 10001 appuser && \
     useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin appuser && \
     mkdir -p /app/staticfiles /app/media && \
+    install -d -m 0700 -o appuser -g appuser /var/lib/plaster-shop/blog-private && \
     chown -R appuser:appuser /app
 USER appuser
 

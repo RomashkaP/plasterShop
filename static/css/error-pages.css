@@ -18,14 +18,14 @@
     justify-items: center;
     gap: var(--space-3);
     inline-size: min(100%, 34rem);
-    padding: clamp(var(--space-5), 6vw, var(--space-10));
+    padding: clamp(var(--space-6), 6vw, var(--space-8));
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-image);
     background: var(--color-surface);
 }
 
 .fw-error > * { margin: 0; }
-.fw-error__icon { inline-size: var(--size-icon-xl); block-size: var(--size-icon-xl); color: var(--color-primary); }
+.fw-error__icon { inline-size: var(--size-icon-xl); block-size: var(--size-icon-xl); color: var(--color-accent); }
 .fw-error__code { color: var(--color-text-muted); font-size: var(--font-size-small); font-weight: var(--font-weight-semibold); letter-spacing: .12em; }
 .fw-error h1 { max-inline-size: 100%; font-size: var(--font-size-h2); overflow-wrap: anywhere; }
 .fw-error__message { max-inline-size: 28rem; color: var(--color-text-muted); }

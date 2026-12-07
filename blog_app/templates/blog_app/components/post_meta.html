@@ -1,7 +1,7 @@
 {% load static %}
 {% static 'icons/lucide.svg' as sprite %}
 <div class="fw-blog-meta fw-text-small">
-    <time datetime="{{ post.time_in|date:'c' }}">{{ post.time_in|date:'j E Y, H:i' }}</time>
+    <time datetime="{{ post.display_date|date:'c' }}">{{ post.display_date|date:'j E Y, H:i' }}</time>
     <span class="fw-blog-meta__count">
         <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <use href="{{ sprite }}#eye"></use>

@@ -15,26 +15,49 @@
 {% block content %}
     {% with comments_count=comments|length %}
         <div class="fw-blog-reading fw-layout-container">
+            {% if preview %}
+                <aside class="fw-blog-preview">
+                    <strong>Предпросмотр сохранённой статьи</strong>
+                    <a class="fw-blog-link" href="{% url 'admin:blog_app_post_change' post.pk %}">Вернуться в админку</a>
+                    {% if post.cover_url %}
+                        <div class="fw-blog-preview__cover">
+                            <p>Обложка в списке публикаций</p>
+                            {% include 'blog_app/components/cover.html' with post=post only %}
+                        </div>
+                    {% endif %}
+                </aside>
+            {% else %}
             <a class="fw-blog-link fw-blog-back" href="{% url 'post_list' %}">
                 <svg class="fw-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <use href="{% static 'icons/lucide.svg' %}#arrow-left"></use>
                 </svg>
                 Вернуться в блог
             </a>
+            {% endif %}
 
             <article class="fw-blog-article" aria-labelledby="post-title">
                 <header class="fw-blog-article__header">
                     <h1 class="fw-h1" id="post-title">{{ post.title }}</h1>
-                    {% include 'blog_app/components/post_meta.html' with post=post comments_count=comments_count only %}
+                    {% if not preview %}
+                        {% include 'blog_app/components/post_meta.html' with post=post comments_count=comments_count only %}
+                    {% endif %}
                 </header>
 
-                {% if post.image %}
-                    <img class="fw-blog-article__image" src="{{ post.image.url }}" alt="{{ post.title }}">
+                {% if post.legacy_image_url %}
+                    <figure class="fw-blog-article__figure">
+                        <img class="fw-blog-article__image" src="{{ post.legacy_image_url }}" alt="{{ post.title }}" decoding="async">
+                    </figure>
                 {% endif %}
-
-                <div class="fw-blog-prose">{{ post.text|force_escape|linebreaks }}</div>
+                <div class="fw-blog-article__blocks">
+                    {% for block in post.blocks.all %}
+                        {% include 'blog_app/components/block.html' with block=block position=forloop.counter only %}
+                    {% empty %}
+                        {% if post.text %}<div class="fw-blog-prose">{{ post.text|force_escape|linebreaks }}</div>{% endif %}
+                    {% endfor %}
+                </div>
             </article>
 
+            {% if not preview %}
             <section class="fw-blog-discussion" aria-labelledby="comments-title">
                 <h2 class="fw-h2" id="comments-title">Комментарии ({{ comments_count }})</h2>
 
@@ -62,8 +85,9 @@
                 {% if request.user.is_authenticated %}
                     <form class="fw-blog-comment-form" action="{% url 'comment_create' pk=post.id %}" method="post">
                         {% csrf_token %}
-                        <label class="fw-label" for="comment_text">Оставить комментарий</label>
-                        <textarea class="fw-input" id="comment_text" name="comment_text" rows="5"></textarea>
+                        <label class="fw-label" for="{{ comment_form.comment_text.id_for_label }}">{{ comment_form.comment_text.label }}</label>
+                        {{ comment_form.comment_text.errors }}
+                        {{ comment_form.comment_text }}
                         <button class="fw-button" type="submit">Отправить</button>
                     </form>
                 {% else %}
@@ -72,6 +96,7 @@
                     </p>
                 {% endif %}
             </section>
+            {% endif %}
         </div>
     {% endwith %}
 {% endblock %}
