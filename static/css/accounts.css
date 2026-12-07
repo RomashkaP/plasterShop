@@ -27,6 +27,8 @@
 
 .fw-account__panel h1 {
     margin-block-end: var(--space-1);
+    font-size: var(--font-size-h2);
+    overflow-wrap: normal;
     text-align: center;
 }
 
