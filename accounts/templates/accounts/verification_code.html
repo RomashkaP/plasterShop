@@ -1,46 +1,19 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Подтверждение почты</title>
-</head>
-<body style="margin: 0; padding: 0; background-color: #edf0e7; color: #293d30; font-family: Arial, sans-serif;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#edf0e7">
+{% extends 'accounts/account_email_base.html' %}
+
+{% block email_title %}Подтверждение почты{% endblock %}
+{% block email_heading %}Подтверждение почты{% endblock %}
+
+{% block email_content %}
+    <p style="margin: 0 0 16px;">Здравствуйте!</p>
+    <p style="margin: 0 0 24px;">Спасибо, что заглянули в нашу лавку. Чтобы подтвердить почту и завершить регистрацию, введите этот код на сайте:</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
         <tr>
-            <td align="center" style="padding: 28px 12px;">
-                <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#faf6eb" style="max-width: 600px; background-color: #faf6eb; border: 1px solid #dce2d2; border-radius: 16px;">
-                    <tr>
-                        <td align="center" style="padding: 34px 24px 24px; border-bottom: 1px solid #e1e5d7;">
-                            <p style="margin: 0 0 10px; color: #687b60; font-size: 12px; line-height: 1.4; letter-spacing: 1px;">С ТЕПЛОМ ИЗ МАСТЕРСКОЙ</p>
-                            <p style="margin: 0; color: #294a36; font-family: Georgia, serif; font-size: 23px; line-height: 1.3;">Лавка Ирины Плотниковой</p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 32px 24px; color: #293d30; font-size: 16px; line-height: 1.6;">
-                            <h1 style="margin: 0 0 20px; color: #294a36; font-family: Georgia, serif; font-size: 28px; font-weight: normal; line-height: 1.25; text-align: center;">Подтверждение почты</h1>
-                            <p style="margin: 0 0 16px;">Здравствуйте!</p>
-                            <p style="margin: 0 0 24px;">Спасибо, что заглянули в нашу лавку. Чтобы подтвердить почту и завершить регистрацию, введите этот код на сайте:</p>
-                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                                <tr>
-                                    <td align="center" bgcolor="#e5ecdc" style="padding: 22px 12px; background-color: #e5ecdc; border: 1px solid #d1ddc9; border-radius: 12px;">
-                                        <p style="margin: 0 0 8px; color: #526b51; font-size: 13px; line-height: 1.4;">Ваш код подтверждения</p>
-                                        <p style="margin: 0; color: #244b34; font-family: Arial, sans-serif; font-size: 34px; font-weight: bold; line-height: 1.3; letter-spacing: 5px;">{{ code }}</p>
-                                    </td>
-                                </tr>
-                            </table>
-                            <p style="margin: 14px 0 24px; color: #526b51; font-size: 14px; line-height: 1.5; text-align: center;">Код действует 10 минут.</p>
-                            <p style="margin: 0; padding-top: 20px; border-top: 1px solid #e1e5d7; color: #58685a; font-size: 14px; line-height: 1.6;">Если вы не регистрировались в нашей лавке, просто проигнорируйте это письмо.</p>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td align="center" style="padding: 20px 24px 28px; color: #687b60; font-size: 13px; line-height: 1.5;">С теплом,<br>Лавка Ирины Плотниковой</td>
-                    </tr>
-                </table>
-                <!--[if mso]></td></tr></table><![endif]-->
+            <td align="center" bgcolor="#e5ecdc" style="padding: 22px 12px; background-color: #e5ecdc; border: 1px solid #d1ddc9; border-radius: 12px;">
+                <p style="margin: 0 0 8px; color: #526b51; font-size: 13px; line-height: 1.4;">Ваш код подтверждения</p>
+                <p style="margin: 0; color: #244b34; font-family: Arial, sans-serif; font-size: 34px; font-weight: bold; line-height: 1.3; letter-spacing: 5px;">{{ code }}</p>
             </td>
         </tr>
     </table>
-</body>
-</html>
+    <p style="margin: 14px 0 24px; color: #526b51; font-size: 14px; line-height: 1.5; text-align: center;">Код действует 10 минут.</p>
+    <p style="margin: 0; padding-top: 20px; border-top: 1px solid #e1e5d7; color: #58685a; font-size: 14px; line-height: 1.6;">Если вы не регистрировались в нашей лавке, просто проигнорируйте это письмо.</p>
+{% endblock %}

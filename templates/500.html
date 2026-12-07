@@ -13,6 +13,7 @@
     <script src="{% static 'js/theme.js' %}"></script>
 </head>
 <body class="fw-error-page">
+    {% include 'components/home_link.html' %}
     <main class="fw-error" aria-labelledby="error-title">
         <svg class="fw-error__icon" viewBox="0 0 24 24" aria-hidden="true"><use href="{% static 'icons/lucide.svg' %}#circle-alert"></use></svg>
         <p class="fw-error__code">500</p>

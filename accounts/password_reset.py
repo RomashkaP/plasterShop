@@ -44,8 +44,9 @@ class AccountPasswordResetForm(PasswordResetForm):
                   from_email, to_email, html_email_template_name=None):
         subject = ''.join(render_to_string(subject_template_name, context).splitlines())
         body = render_to_string(email_template_name, context)
+        html_body = render_to_string(html_email_template_name, context) if html_email_template_name else None
         try:
-            send_account_email(subject, body, to_email)
+            send_account_email(subject, body, to_email, html_message=html_body)
         except (OSError, RuntimeError, ValueError, ImproperlyConfigured):
             # Match the public response for an address that cannot receive a reset.
             logger.warning('Password reset email delivery failed.')
@@ -56,6 +57,7 @@ class AccountPasswordResetView(views.PasswordResetView):
     token_generator = default_token_generator
     template_name = 'accounts/password_reset_form.html'
     email_template_name = 'accounts/password_reset_email.txt'
+    html_email_template_name = 'accounts/password_reset_email.html'
     subject_template_name = 'accounts/password_reset_subject.txt'
     success_url = reverse_lazy('password_reset_done')
 
@@ -78,6 +80,7 @@ class AccountPasswordResetView(views.PasswordResetView):
             token_generator=self.token_generator,
             email_template_name=self.email_template_name,
             subject_template_name=self.subject_template_name,
+            html_email_template_name=self.html_email_template_name,
             request=self.request,
         )
         return HttpResponseRedirect(self.get_success_url())

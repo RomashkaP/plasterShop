@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
+from django.core import mail
 from django.db import connections
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
@@ -185,12 +186,6 @@ class PasswordResetTests(TestCase):
         self.assertEqual(sent.content, absent.content)
         self.assertNotContains(sent, 'private error')
 
-    @override_settings(ALLOWED_HOSTS=['alternate.example.test'], PASSWORD_RESET_DOMAIN='lavka-iriny.ru')
-    def test_canonical_url_even_with_alternate_host(self):
-        self.submit(HTTP_HOST='alternate.example.test')
-        link = next(line for line in self.mail.call_args.args[1].splitlines() if line.startswith('https://'))
-        self.assertEqual(urlsplit(link).hostname, 'lavka-iriny.ru')
-
     def test_reset_path_is_excluded_from_django_request_logs(self):
         record = LogRecord('django.server', 30, '', 0, 'GET %s HTTP/1.1', (reset_link(self.user),), None)
         self.assertFalse(SuppressResetPath().filter(record))
@@ -205,6 +200,36 @@ class PasswordResetTests(TestCase):
         self.mail.assert_not_called()
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password(OLD_PASSWORD))
+
+
+@override_settings(
+    ALLOWED_HOSTS=['alternate.example.test'],
+    PASSWORD_RESET_DOMAIN='lavka-iriny.ru',
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+    PRODUCTION_EMAIL=False,
+    DEFAULT_FROM_EMAIL='shop@example.test',
+)
+class PasswordResetEmailTests(TestCase):
+    def test_multipart_email_uses_one_canonical_https_link(self):
+        user = make_user()
+        response = self.client.post(reverse('password_reset'), {'email': user.email},
+                                    HTTP_HOST='alternate.example.test')
+        self.assertRedirects(response, reverse('password_reset_done'), fetch_redirect_response=False)
+        message, = mail.outbox
+        self.assertEqual(message.to, [user.email])
+        self.assertEqual(message.message().get_content_type(), 'multipart/alternative')
+        link, = [line for line in message.body.splitlines() if line.startswith('https://')]
+        address = urlsplit(link)
+        self.assertEqual(address.netloc, 'lavka-iriny.ru')
+        html, = message.alternatives
+        self.assertEqual(html.mimetype, 'text/html')
+        self.assertEqual(html.content.count(f'href="{link}"'), 2)
+        self.assertIn(f'>{link}</a>', html.content)
+        self.assertIn('>Восстановить пароль</a>', html.content)
+        self.assertIn('30 минут', html.content)
+        landing = self.client.get(address.path, HTTP_HOST='alternate.example.test')
+        self.assertEqual(landing.status_code, 302)
+        self.assertTrue(landing.url.endswith('/set-password/'))
 
 
 class ConcurrentPasswordResetTests(TransactionTestCase):

@@ -34,7 +34,7 @@
 
 .fw-header__bar {
     display: grid;
-    --header-side-min: calc(3 * var(--size-control) + 4 * var(--space-1) + 2 * var(--border-width));
+    --header-side-min: calc(4 * var(--size-control) + 5 * var(--space-1) + 2 * var(--border-width));
     grid-template-columns: minmax(var(--header-side-min), 1fr) auto minmax(var(--header-side-min), 1fr);
     align-items: center;
     gap: var(--space-2);
@@ -114,7 +114,6 @@
 
 @media (width < 30rem) {
     .fw-header__bar {
-        --header-side-min: calc(3 * var(--size-control) + var(--space-1));
         gap: var(--space-1);
         padding-inline: var(--space-1);
     }
@@ -125,11 +124,15 @@
         border: 0;
         border-radius: var(--radius-md);
     }
+
+    .fw-header__blog {
+        padding-inline: var(--space-1);
+    }
 }
 
-@media (width < 27rem) {
+@media (width < 36rem) {
     .fw-header__bar {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(max-content, 1fr));
         padding-block: var(--space-1);
     }
 

@@ -64,6 +64,12 @@
     padding-inline: var(--space-2);
 }
 
+.fw-home-link {
+    inline-size: var(--size-control);
+    block-size: var(--size-control);
+    border-radius: 50%;
+}
+
 .fw-icon {
     display: inline-block;
     flex: none;

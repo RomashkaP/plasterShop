@@ -26,12 +26,18 @@ urlpatterns = [
 
 @override_settings(DEBUG=False, DEBUG_PROPAGATE_EXCEPTIONS=False, ROOT_URLCONF=__name__)
 class ErrorPageTests(SimpleTestCase):
+    def assert_home_links(self, response, status):
+        self.assertContains(response, 'fw-home-link', status_code=status, count=1)
+        self.assertContains(response, f'href="{reverse("showcase_list")}"', status_code=status, count=2)
+        self.assertContains(response, 'aria-label="На главную" title="На главную"', status_code=status)
+
     def test_error_responses(self):
         for url, status in [('/test/bad-request/', 400), ('/test/forbidden/', 403), ('/missing/', 404)]:
             with self.subTest(status=status):
                 response = self.client.get(url)
                 self.assertTemplateUsed(response, f'{status}.html')
                 self.assertContains(response, 'fw-error__code', status_code=status)
+                self.assert_home_links(response, status)
                 self.assertNotIn(b'private-error-detail', response.content)
                 self.assertNotIn(b'Traceback', response.content)
 
@@ -41,6 +47,7 @@ class ErrorPageTests(SimpleTestCase):
         self.assertTrue(cursor.called)
         self.assertTemplateUsed(response, '500.html')
         self.assertContains(response, 'fw-error__code', status_code=500)
+        self.assert_home_links(response, 500)
         self.assertNotIn(b'private-error-detail', response.content)
         self.assertNotIn(b'Traceback', response.content)
 
