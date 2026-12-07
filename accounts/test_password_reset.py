@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
+from social_django.models import UserSocialAuth
 
 from .models import RegistrationEvent
 from .password_reset import AccountPasswordResetConfirmView
@@ -74,10 +75,49 @@ class PasswordResetTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         self.assertEqual(client.post(reverse('password_reset'), {'email':self.user.email}).status_code, 403)
         path = client.get(reset_link(self.user)).url
-        self.assertEqual(client.post(path, NEW_PASSWORD_FORM).status_code, 403)
         response = client.post(path, NEW_PASSWORD_FORM)
-        self.assertEqual(response['Referrer-Policy'], 'no-referrer')
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response['Referrer-Policy'], 'same-origin')
         self.assertIn('no-store', response['Cache-Control'])
+
+    @override_settings(
+        ALLOWED_HOSTS=['lavka-iriny.ru'],
+        CSRF_COOKIE_SECURE=True,
+        CSRF_TRUSTED_ORIGINS=[],
+        PASSWORD_RESET_DOMAIN='lavka-iriny.ru',
+        SECURE_PROXY_SSL_HEADER=('HTTP_X_FORWARDED_PROTO', 'https'),
+    )
+    def test_https_reset_forms_keep_same_origin_csrf_headers(self):
+        site = 'https://lavka-iriny.ru'
+        client = Client(enforce_csrf_checks=True, HTTP_HOST='lavka-iriny.ru', HTTP_X_FORWARDED_PROTO='https')
+        request_url = reverse('password_reset')
+        page = client.get(request_url)
+        self.assertEqual(page['Referrer-Policy'], 'same-origin')
+        self.assertIn('no-store', page['Cache-Control'])
+        self.assertContains(page, 'name="csrfmiddlewaretoken"')
+        self.assertTrue(page.cookies['csrftoken']['secure'])
+        request_data = {'email': self.user.email, 'csrfmiddlewaretoken': str(page.context['csrf_token'])}
+        self.assertEqual(client.post(request_url, request_data, HTTP_ORIGIN='null').status_code, 403)
+        self.mail.assert_not_called()
+        self.assertRedirects(client.post(request_url, request_data, HTTP_ORIGIN=site),
+                             reverse('password_reset_done'), fetch_redirect_response=False)
+
+        link = next(line for line in self.mail.call_args.args[1].splitlines() if line.startswith(site))
+        landing = client.get(urlsplit(link).path)
+        self.assertEqual(landing['Referrer-Policy'], 'no-referrer')
+        self.assertIn('no-store', landing['Cache-Control'])
+        confirm_url = landing.url
+        self.assertTrue(confirm_url.endswith('/set-password/'))
+        page = client.get(confirm_url)
+        self.assertEqual(page['Referrer-Policy'], 'same-origin')
+        self.assertIn('no-store', page['Cache-Control'])
+        self.assertContains(page, 'name="csrfmiddlewaretoken"')
+        confirm_data = {**NEW_PASSWORD_FORM, 'csrfmiddlewaretoken': str(page.context['csrf_token'])}
+        self.assertEqual(client.post(confirm_url, confirm_data).status_code, 403)
+        self.assertRedirects(client.post(confirm_url, confirm_data, HTTP_REFERER=site + confirm_url),
+                             reverse('password_reset_complete'), fetch_redirect_response=False)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(NEW_PASSWORD))
 
     def test_password_validation(self):
         clean_path = self.client.get(reset_link(self.user)).url
@@ -92,10 +132,13 @@ class PasswordResetTests(TestCase):
         self.assertEqual(self.client.session['_auth_user_id'], str(self.user.pk))
 
     def test_policy_and_indistinguishable_public_responses(self):
+        oauth = make_user('oauth', password=None)
+        UserSocialAuth.objects.create(user=oauth, provider='yandex-oauth2', uid='fixture-oauth')
+        UserSocialAuth.objects.create(user=self.user, provider='yandex-oauth2', uid='fixture-linked')
         excluded = [
             make_user('disabled', is_active=False),
             make_user('staff', is_staff=True), make_user('admin', is_superuser=True),
-            make_user('oauth', password=None),
+            oauth,
         ]
         valid = self.submit(follow=True)
         for email in [u.email for u in excluded] + ['absent@example.test']:
@@ -105,6 +148,10 @@ class PasswordResetTests(TestCase):
         self.assertEqual(self.mail.call_count, 1)
         for user in excluded:
             self.assertContains(self.client.get(reset_link(user)), 'Ссылка недействительна')
+        self.client.force_login(oauth)
+        profile = self.client.get(reverse('profile_page'))
+        self.assertContains(profile, 'Для входа в этот аккаунт используйте Яндекс ID.')
+        self.assertNotContains(profile, 'Сменить пароль по ссылке из письма')
 
     def test_policy_checked_again_after_opening_link(self):
         clean_path = self.client.get(reset_link(self.user)).url
